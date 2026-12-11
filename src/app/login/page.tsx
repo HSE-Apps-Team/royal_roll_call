@@ -74,7 +74,7 @@ async function SignInPanel({ searchParams }: { searchParams: SearchParams }) {
 const DEV_LINKS: { role: DevRole; label: string; href: string }[] = [
   { role: "student", label: "Student", href: "/student" },
   { role: "staff", label: "Staff", href: "/staff" },
-  { role: "admin", label: "Admin", href: "/admin/clubs" },
+  { role: "admin", label: "Admin", href: "/admin" },
 ];
 
 // DEV_MODE=true: nobody signs in; each area acts as a fixed person (src/lib/auth/devAccounts.ts)

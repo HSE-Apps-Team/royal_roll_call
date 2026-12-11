@@ -11,7 +11,7 @@ export default function DevNav() {
       <Link href="/">Home</Link>
       <Link href="/student">Student</Link>
       <Link href="/staff">Staff</Link>
-      <Link href="/admin/clubs">Admin</Link>
+      <Link href="/admin">Admin</Link>
     </nav>
   );
 }

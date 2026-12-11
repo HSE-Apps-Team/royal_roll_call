@@ -1,0 +1,159 @@
+/* ================= Admin home ================= */
+
+.admin-home {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.admin-home-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+@media (max-width: 1024px) {
+  .admin-home-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Chart beside today's events, then the two ranked lists side by side */
+.admin-home-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: start;
+}
+
+.admin-home-row-even {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+  .admin-home-row,
+  .admin-home-row-even {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Borderless rows with 2px dividers */
+.admin-home-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-home-list-row {
+  border-bottom: var(--border-cell) solid var(--secondarySilver);
+}
+
+.admin-home-rank-row,
+.admin-home-list-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 12px 4px;
+}
+
+.admin-home-list-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.admin-home-list-link:hover {
+  background: var(--blueHover);
+}
+
+.admin-home-rank {
+  width: 24px;
+  flex: none;
+  color: var(--primaryRed);
+  font-weight: var(--fw-bold);
+  text-align: center;
+}
+
+.admin-home-list-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.admin-home-list-name {
+  font-weight: var(--fw-bold);
+  color: var(--primaryBlue);
+}
+
+.admin-home-list-meta {
+  font-size: 13px;
+  font-weight: var(--fw-semibold);
+  color: var(--secondaryGray);
+}
+
+.admin-home-list-value {
+  flex: none;
+  font-weight: var(--fw-bold);
+  color: var(--textBlack);
+}
+
+/* Check Ins By Month: thin bars from the baseline, 4px rounded tops, recessive axis */
+.admin-chart-plot {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 220px;
+  padding-top: var(--space-2);
+}
+
+.admin-chart-col {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+
+.admin-chart-bar-area {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  width: 100%;
+  border-bottom: 1px solid var(--rowDivider);
+}
+
+.admin-chart-bar {
+  width: min(28px, 70%);
+  min-height: 0;
+  border-radius: 4px 4px 0 0;
+  background: var(--primaryBlue);
+  transition: background-color var(--dur-slow) ease;
+}
+
+.admin-chart-col:hover .admin-chart-bar {
+  background: var(--navy);
+}
+
+.admin-chart-value {
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: var(--fw-bold);
+  color: var(--textBlack);
+}
+
+.admin-chart-label {
+  padding: 6px 0 2px;
+  font-size: 12px;
+  font-weight: var(--fw-semibold);
+  color: var(--secondaryGray);
+}
+
+.admin-chart-empty {
+  margin: var(--space-2) 0 0;
+  font-size: 13px;
+  font-weight: var(--fw-semibold);
+  color: var(--secondaryGray);
+}

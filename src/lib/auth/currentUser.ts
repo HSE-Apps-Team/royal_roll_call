@@ -123,7 +123,7 @@ async function devUser(): Promise<CurrentUser | null> {
 export function homeFor(user: CurrentUser): string {
   switch (user.kind) {
     case "admin":
-      return "/admin/clubs";
+      return "/admin";
     case "staff":
     case "external":
       return "/staff";
