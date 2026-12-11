@@ -13,8 +13,13 @@ export default function StaffLookupPage() {
 }
 
 async function StaffLookupLoader() {
-  await requireUser("staff", "external");
+  const user = await requireUser("staff", "external");
   const students = await getStudentIndex();
 
-  return <StudentLookupView students={students} today={schoolToday()} />;
+  return <StudentLookupView
+      students={students}
+      today={schoolToday()}
+      // External staff never see Royals Outreach history
+      outreachLinked={user.kind === "staff" && !!process.env.OUTREACH_DATABASE_URL}
+    />;
 }

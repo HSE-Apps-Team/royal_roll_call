@@ -3,6 +3,7 @@
 import { eq, getTableColumns, getTableName, isNull, isTable, and, gt } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { db } from "@/db";
+import { outreachDb, type AppDb } from "@/db/outreach";
 import * as schema from "@/db/schema";
 import {
   clubData,
@@ -42,6 +43,8 @@ export type ReportStaff = {
 
 export type ReportData = {
   today: string;
+  /** Royals Outreach's clubs, members, groups, events and attendance are merged in. */
+  outreachIncluded: boolean;
   clubs: ReportClub[];
   /** Every student hse-ssot has, keyed in the browser by ID. */
   students: ReportStudent[];
@@ -93,28 +96,105 @@ const SECRET_TABLES = new Set(["password_resets"]);
 //                                         Read                                         //
 //--------------------------------------------------------------------------------------//
 
-export const getReportData = async (): Promise<ReportData> => {
-  await assertUser("admin");
-  const now = new Date();
+// Clubs and their members, groups, events and attendance: the part of the data both apps have,
+// so it can be read from Royals Outreach's database too
+const readHistory = async (from: AppDb) => {
+  const [clubs, memberships, groups, groupAssignments, events, eventTimes, eventGroups, attendance] = await Promise.all([
+    from.select({ clubId: clubData.clubId, clubName: clubData.clubName }).from(clubData).where(liveClub),
+    from
+      .select({
+        clubId: studentClubMembership.clubId,
+        studentId: studentClubMembership.studentId,
+        active: studentClubMembership.membership_status,
+        isExec: studentClubMembership.is_exec,
+      })
+      .from(studentClubMembership)
+      .innerJoin(clubData, eq(clubData.clubId, studentClubMembership.clubId))
+      .where(liveClub),
+    from
+      .select({ groupId: clubMemberGroups.groupId, clubId: clubMemberGroups.clubId, groupName: clubMemberGroups.groupName })
+      .from(clubMemberGroups)
+      .innerJoin(clubData, eq(clubData.clubId, clubMemberGroups.clubId))
+      .where(liveClub),
+    from.select({ groupId: studentClubGroupAssignment.groupId, studentId: studentClubGroupAssignment.studentId }).from(studentClubGroupAssignment),
+    from
+      .select({ eventId: clubEvents.eventId, clubId: clubEvents.clubId, name: clubEvents.name, date: clubEvents.date })
+      .from(clubEvents)
+      .innerJoin(clubData, eq(clubData.clubId, clubEvents.clubId))
+      .where(liveClub),
+    from
+      .select({
+        timeId: clubEventTimes.timeId,
+        eventId: clubEventTimes.eventId,
+        label: clubEventTimes.label,
+        startTime: clubEventTimes.startTime,
+        endTime: clubEventTimes.endTime,
+        location: clubEventTimes.location,
+      })
+      .from(clubEventTimes),
+    from.select({ eventId: clubEventGroups.eventId, groupId: clubEventGroups.groupId }).from(clubEventGroups),
+    from
+      .select({
+        eventId: clubEventAttendance.eventId,
+        studentId: clubEventAttendance.studentId,
+        status: clubEventAttendance.status,
+        timeId: clubEventAttendance.timeId,
+        method: clubEventAttendance.method,
+        isWalkIn: clubEventAttendance.isWalkIn,
+        markedAt: clubEventAttendance.markedAt,
+      })
+      .from(clubEventAttendance),
+  ]);
 
-  const [
-    clubs,
-    students,
-    staff,
-    staffAssignments,
-    invites,
-    memberships,
-    groups,
-    groupAssignments,
-    roles,
-    rolePerms,
-    roleAssignments,
+  return {
+    clubs: clubs.map((c) => ({ clubId: c.clubId, clubName: c.clubName ?? "" })),
+    memberships: memberships.flatMap((m) =>
+      m.clubId === null || m.studentId === null ? [] : [{ clubId: m.clubId, studentId: m.studentId, active: !!m.active, isExec: !!m.isExec }],
+    ),
+    groups: groups.flatMap((g) => (g.clubId === null ? [] : [{ groupId: g.groupId, clubId: g.clubId, groupName: g.groupName ?? "" }])),
+    groupAssignments: groupAssignments.flatMap((a) => (a.groupId === null || a.studentId === null ? [] : [{ groupId: a.groupId, studentId: a.studentId }])),
     events,
     eventTimes,
     eventGroups,
-    attendance,
-  ] = await Promise.all([
-    db.select({ clubId: clubData.clubId, clubName: clubData.clubName }).from(clubData).where(liveClub),
+    attendance: attendance.map((a) => ({ ...a, markedAt: a.markedAt.toISOString() })),
+  };
+};
+
+type History = Awaited<ReturnType<typeof readHistory>>;
+
+// Royals Outreach's history, made safe to merge: IDs only mean something within one app, so
+// its IDs are negated (Royal Roll Call's are all positive), and its club names say where
+// they are from. Null when it is not set up or could not be read.
+const readOutreachHistory = async (): Promise<History | null> => {
+  if (!outreachDb) return null;
+  try {
+    const h = await readHistory(outreachDb);
+    const neg = (id: number) => -id;
+    return {
+      clubs: h.clubs.map((c) => ({ clubId: neg(c.clubId), clubName: `${c.clubName} (Royals Outreach)` })),
+      memberships: h.memberships.map((m) => ({ ...m, clubId: neg(m.clubId) })),
+      groups: h.groups.map((g) => ({ ...g, groupId: neg(g.groupId), clubId: neg(g.clubId) })),
+      groupAssignments: h.groupAssignments.map((a) => ({ ...a, groupId: neg(a.groupId) })),
+      events: h.events.map((e) => ({ ...e, eventId: neg(e.eventId), clubId: neg(e.clubId) })),
+      eventTimes: h.eventTimes.map((t) => ({ ...t, timeId: neg(t.timeId), eventId: neg(t.eventId) })),
+      eventGroups: h.eventGroups.map((g) => ({ eventId: neg(g.eventId), groupId: neg(g.groupId) })),
+      attendance: h.attendance.map((a) => ({ ...a, eventId: neg(a.eventId), timeId: a.timeId === null ? null : neg(a.timeId) })),
+    };
+  } catch (err) {
+    console.error("Could not read Royals Outreach history", err);
+    return null;
+  }
+};
+
+// With includeOutreach, Royals Outreach's clubs, members, groups, events and attendance are
+// merged in. Staff, invites and exec roles are always Royal Roll Call's only.
+export const getReportData = async ({ includeOutreach = false } = {}): Promise<ReportData> => {
+  await assertUser("admin");
+  const now = new Date();
+
+  const [own, outreach, students, staff, staffAssignments, invites, roles, rolePerms, roleAssignments] = await Promise.all([
+    readHistory(db),
+    includeOutreach ? readOutreachHistory() : Promise.resolve(null),
     getAllStudents(),
     db
       .select({
@@ -137,22 +217,6 @@ export const getReportData = async (): Promise<ReportData> => {
       .innerJoin(clubData, eq(clubData.clubId, staffInvites.clubId))
       .where(and(liveClub, isNull(staffInvites.acceptedAt), isNull(staffInvites.revokedAt), gt(staffInvites.expiresAt, now))),
     db
-      .select({
-        clubId: studentClubMembership.clubId,
-        studentId: studentClubMembership.studentId,
-        active: studentClubMembership.membership_status,
-        isExec: studentClubMembership.is_exec,
-      })
-      .from(studentClubMembership)
-      .innerJoin(clubData, eq(clubData.clubId, studentClubMembership.clubId))
-      .where(liveClub),
-    db
-      .select({ groupId: clubMemberGroups.groupId, clubId: clubMemberGroups.clubId, groupName: clubMemberGroups.groupName })
-      .from(clubMemberGroups)
-      .innerJoin(clubData, eq(clubData.clubId, clubMemberGroups.clubId))
-      .where(liveClub),
-    db.select({ groupId: studentClubGroupAssignment.groupId, studentId: studentClubGroupAssignment.studentId }).from(studentClubGroupAssignment),
-    db
       .select({ roleId: roleData.roleId, clubId: roleData.clubId, roleName: roleData.roleName })
       .from(roleData)
       .innerJoin(clubData, eq(clubData.clubId, roleData.clubId))
@@ -164,33 +228,6 @@ export const getReportData = async (): Promise<ReportData> => {
     db
       .select({ roleId: studentRoleAssignment.roleId, clubId: studentRoleAssignment.clubId, studentId: studentRoleAssignment.studentId })
       .from(studentRoleAssignment),
-    db
-      .select({ eventId: clubEvents.eventId, clubId: clubEvents.clubId, name: clubEvents.name, date: clubEvents.date })
-      .from(clubEvents)
-      .innerJoin(clubData, eq(clubData.clubId, clubEvents.clubId))
-      .where(liveClub),
-    db
-      .select({
-        timeId: clubEventTimes.timeId,
-        eventId: clubEventTimes.eventId,
-        label: clubEventTimes.label,
-        startTime: clubEventTimes.startTime,
-        endTime: clubEventTimes.endTime,
-        location: clubEventTimes.location,
-      })
-      .from(clubEventTimes),
-    db.select({ eventId: clubEventGroups.eventId, groupId: clubEventGroups.groupId }).from(clubEventGroups),
-    db
-      .select({
-        eventId: clubEventAttendance.eventId,
-        studentId: clubEventAttendance.studentId,
-        status: clubEventAttendance.status,
-        timeId: clubEventAttendance.timeId,
-        method: clubEventAttendance.method,
-        isWalkIn: clubEventAttendance.isWalkIn,
-        markedAt: clubEventAttendance.markedAt,
-      })
-      .from(clubEventAttendance),
   ]);
 
   const permsByRole = new Map<number, string[]>();
@@ -199,9 +236,24 @@ export const getReportData = async (): Promise<ReportData> => {
     permsByRole.set(p.roleId, [...(permsByRole.get(p.roleId) ?? []), p.key]);
   }
 
+  const history: History = outreach
+    ? {
+        clubs: [...own.clubs, ...outreach.clubs],
+        memberships: [...own.memberships, ...outreach.memberships],
+        groups: [...own.groups, ...outreach.groups],
+        groupAssignments: [...own.groupAssignments, ...outreach.groupAssignments],
+        events: [...own.events, ...outreach.events],
+        eventTimes: [...own.eventTimes, ...outreach.eventTimes],
+        eventGroups: [...own.eventGroups, ...outreach.eventGroups],
+        attendance: [...own.attendance, ...outreach.attendance],
+      }
+    : own;
+
   return {
     today: schoolToday(),
-    clubs: clubs.map((c) => ({ clubId: c.clubId, clubName: c.clubName ?? "" })).sort((a, b) => a.clubName.localeCompare(b.clubName)),
+    outreachIncluded: outreach !== null,
+    ...history,
+    clubs: history.clubs.sort((a, b) => a.clubName.localeCompare(b.clubName)),
     students: students.map((s) => ({
       studentId: s.studentId,
       fName: s.fName,
@@ -225,21 +277,12 @@ export const getReportData = async (): Promise<ReportData> => {
       invitedAt: i.createdAt.toISOString(),
       expiresAt: i.expiresAt.toISOString(),
     })),
-    memberships: memberships.flatMap((m) =>
-      m.clubId === null || m.studentId === null ? [] : [{ clubId: m.clubId, studentId: m.studentId, active: !!m.active, isExec: !!m.isExec }],
-    ),
-    groups: groups.flatMap((g) => (g.clubId === null ? [] : [{ groupId: g.groupId, clubId: g.clubId, groupName: g.groupName ?? "" }])),
-    groupAssignments: groupAssignments.flatMap((a) => (a.groupId === null || a.studentId === null ? [] : [{ groupId: a.groupId, studentId: a.studentId }])),
     roles: roles.flatMap((r) =>
       r.clubId === null ? [] : [{ roleId: r.roleId, clubId: r.clubId, roleName: r.roleName ?? "", permissions: permsByRole.get(r.roleId) ?? [] }],
     ),
     roleAssignments: roleAssignments.flatMap((a) =>
       a.roleId === null || a.clubId === null || a.studentId === null ? [] : [{ roleId: a.roleId, clubId: a.clubId, studentId: a.studentId }],
     ),
-    events,
-    eventTimes,
-    eventGroups,
-    attendance: attendance.map((a) => ({ ...a, markedAt: a.markedAt.toISOString() })),
   };
 };
 

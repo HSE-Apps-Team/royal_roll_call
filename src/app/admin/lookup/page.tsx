@@ -16,5 +16,5 @@ async function AdminLookupLoader() {
   await requireUser("admin");
   const students = await getStudentIndex();
 
-  return <StudentLookupView students={students} today={schoolToday()} />;
+  return <StudentLookupView students={students} today={schoolToday()} outreachLinked={!!process.env.OUTREACH_DATABASE_URL} />;
 }

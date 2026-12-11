@@ -56,7 +56,7 @@ export default function StudentHomeUI({ student, clubs, events, today }: Student
         ) : (
           <div>
             {nextEvents.map((e) => (
-              <MyEventRow key={e.eventId} event={e} today={today} />
+              <MyEventRow key={`${e.source}-${e.eventId}`} event={e} today={today} />
             ))}
           </div>
         )}

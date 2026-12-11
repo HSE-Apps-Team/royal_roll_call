@@ -29,6 +29,8 @@ export type StudentClub = {
 /** One required event (or walk in) for the student. */
 export type LookupEvent = {
   id: number;
+  /** A Royals Outreach event: noted in the list. IDs are only unique within one app. */
+  outreach?: boolean;
   name: string;
   club: string;
   /** ISO date, e.g. "2026-11-25". */
@@ -232,7 +234,7 @@ function StudentDetail({ student, club, today }: { student: LookupStudent; club?
                 subtitle={[
                   c.group ?? "No Member Group",
                   attendedLine(
-                    events.filter((e) => e.club === c.name),
+                    events.filter((e) => e.club === c.name && !e.outreach),
                     today,
                   ),
                 ].join(" · ")}
@@ -264,9 +266,11 @@ function StudentDetail({ student, club, today }: { student: LookupStudent; club?
             const status = upcoming ? e.status : pastStatus(e);
             return (
               <ListRow
-                key={e.id}
+                key={`${e.outreach ? "outreach" : "rrc"}-${e.id}`}
                 title={e.name}
-                inlineMeta={[club ? undefined : e.club, formatDate(e.date)].filter(Boolean).join(" · ")}
+                inlineMeta={[club ? undefined : e.club, e.outreach && "Royals Outreach", formatDate(e.date)]
+                  .filter(Boolean)
+                  .join(" · ")}
                 trailing={
                   status ? (
                     <Badge tone={STATUS_TONES[status]}>{status}</Badge>

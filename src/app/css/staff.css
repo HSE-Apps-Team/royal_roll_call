@@ -109,3 +109,8 @@
   flex-direction: column;
   gap: 28px;
 }
+
+.staff-lookup-combined {
+  align-self: flex-start;
+  margin-top: -14px;
+}

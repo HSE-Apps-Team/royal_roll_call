@@ -39,7 +39,10 @@ export default function MyEventRow({ event, variant = "upcoming", today = "", cl
             </span>
           )}
         </div>
-        <div className="my-event-row-club">{event.clubName}</div>
+        <div className="my-event-row-club">
+          {event.clubName}
+          {event.source === "outreach" && " · Royals Outreach"}
+        </div>
 
         {/* Once marked, how they checked in replaces the times to show up */}
         {isPast || marked ? (

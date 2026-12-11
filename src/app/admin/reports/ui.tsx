@@ -5,6 +5,7 @@ import "bootstrap-icons/font/bootstrap-icons.css";
 import PageTitle from "@/app/components/pageTitle";
 import SectionHead from "@/app/components/sectionHead";
 import Tabs from "@/app/components/tabs";
+import Switch from "@/app/components/switch";
 import SaveButton from "@/app/components/saveButton";
 import { useToast } from "@/app/context/ToastContext";
 import { getAllTables, getReportData } from "@/actions/reports";
@@ -15,20 +16,41 @@ import "@/app/css/reports.css";
 
 const FORMATS: ExportFormat[] = ["Excel", "CSV"];
 
-export default function ReportsUI() {
+type ReportsUIProps = {
+  /** Royals Outreach's database is set up, so its history can be merged into the reports. */
+  outreachLinked?: boolean;
+};
+
+export default function ReportsUI({ outreachLinked = false }: ReportsUIProps) {
   const { showToast } = useToast();
   const [format, setFormat] = useState<ExportFormat>("Excel");
+  // Royal Roll Call only unless turned on
+  const [combined, setCombined] = useState(false);
   /** The report being exported, so its button shows progress and the rest wait. */
   const [busy, setBusy] = useState<string | null>(null);
 
   const exportQuick = async (quick: QuickReport) => {
     setBusy(quick.name);
     try {
-      const sheets =
-        quick.source === "tables" ? tableSheets(await getAllTables()) : buildQuickReport(quick.name, await getReportData());
-      const fileName = await downloadSheets(sheets, `${quick.name} ${schoolToday()}`, format);
+      // Export All Tables is always this app's own database
+      const withOutreach = combined && quick.source !== "tables";
+      let sheets;
+      let missedOutreach = false;
+      if (quick.source === "tables") {
+        sheets = tableSheets(await getAllTables());
+      } else {
+        const data = await getReportData({ includeOutreach: withOutreach });
+        missedOutreach = withOutreach && !data.outreachIncluded;
+        sheets = buildQuickReport(quick.name, data);
+      }
+      const suffix = withOutreach && !missedOutreach ? " With Outreach" : "";
+      const fileName = await downloadSheets(sheets, `${quick.name}${suffix} ${schoolToday()}`, format);
       const as = fileName.endsWith(".zip") ? "a ZIP of CSV files" : format;
-      showToast(`${quick.name} exported as ${as}.`, "success");
+      if (missedOutreach) {
+        showToast(`${quick.name} exported without Royals Outreach, which could not be reached.`, "warning");
+      } else {
+        showToast(`${quick.name} exported as ${as}.`, "success");
+      }
     } catch {
       showToast(`Could not export ${quick.name}. Please try again.`, "danger");
     } finally {
@@ -48,6 +70,9 @@ export default function ReportsUI() {
           <div className="reports-controls">
             <span className="reports-control-label">Format</span>
             <Tabs tabs={FORMATS} value={format} onChange={(v) => setFormat(v as ExportFormat)} ariaLabel="File Format" />
+            {outreachLinked && (
+              <Switch label="Include Royals Outreach" checked={combined} onChange={setCombined} />
+            )}
           </div>
         </div>
 

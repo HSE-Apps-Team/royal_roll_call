@@ -68,6 +68,7 @@ export const getStudentLookupDetail = async (studentId: number): Promise<Student
     clubs: clubIds === null ? clubs : clubs.filter((c) => clubIds.has(c.clubId)),
     events: events.map((e) => ({
       eventId: e.eventId,
+      source: e.source,
       clubName: e.clubName,
       name: e.name,
       date: e.date,

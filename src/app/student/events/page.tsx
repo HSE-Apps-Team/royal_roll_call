@@ -14,7 +14,7 @@ export default function MyEventsPage() {
 
 async function MyEventsLoader() {
   await requireUser("student");
-  const events = await getMyEvents();
+  const events = await getMyEvents({ includeOutreach: true });
 
-  return <MyEventsUI events={events} today={schoolToday()} />;
+  return <MyEventsUI events={events} today={schoolToday()} outreachLinked={!!process.env.OUTREACH_DATABASE_URL} />;
 }

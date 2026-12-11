@@ -2,15 +2,22 @@
 
 import { useCallback, useRef, useState } from "react";
 import PageTitle from "./pageTitle";
+import Switch from "./switch";
 import StudentLookup, { type LookupStudent } from "./studentLookup";
 import "../css/staff.css";
 import { useToast } from "../context/ToastContext";
-import { getStudentLookupDetail, type StudentIndexEntry, type StudentLookupDetail } from "@/actions/studentLookup";
+import {
+  getStudentLookupDetail,
+  type StudentIndexEntry,
+  type StudentLookupDetail,
+} from "@/actions/studentLookup";
 
 type StudentLookupViewProps = {
   students: StudentIndexEntry[];
   /** The school's date, ISO ("2026-11-25"). */
   today: string;
+  /** Show the switch for Royals Outreach history (staff and admins, when it is set up). */
+  outreachLinked?: boolean;
 };
 
 /**
@@ -18,9 +25,17 @@ type StudentLookupViewProps = {
  * Search runs over every student in the school; a student's clubs and events are fetched
  * when their tab is shown, so the page never loads the whole school's attendance at once.
  */
-export default function StudentLookupView({ students, today }: StudentLookupViewProps) {
+export default function StudentLookupView({
+  students,
+  today,
+  outreachLinked = false,
+}: StudentLookupViewProps) {
   const { showToast } = useToast();
-  const [details, setDetails] = useState<Record<number, StudentLookupDetail>>({});
+  // Combined with Royals Outreach by default
+  const [combined, setCombined] = useState(true);
+  const [details, setDetails] = useState<Record<number, StudentLookupDetail>>(
+    {},
+  );
   const requested = useRef(new Set<number>());
 
   const load = useCallback(
@@ -63,13 +78,16 @@ export default function StudentLookupView({ students, today }: StudentLookupView
         group: c.groupName ?? undefined,
         inactive: !c.isActive,
       })),
-      events: (detail?.events ?? []).map((e) => ({
-        id: e.eventId,
-        name: e.name,
-        club: e.clubName,
-        date: e.date,
-        status: e.status,
-      })),
+      events: (detail?.events ?? [])
+        .filter((e) => combined || e.source === "rrc")
+        .map((e) => ({
+          id: e.eventId,
+          outreach: e.source === "outreach",
+          name: e.name,
+          club: e.clubName,
+          date: e.date,
+          status: e.status,
+        })),
     };
   });
 
@@ -82,6 +100,15 @@ export default function StudentLookupView({ students, today }: StudentLookupView
       >
         Look Up Students
       </PageTitle>
+
+      {outreachLinked && (
+        <Switch
+          label="Include Royals Outreach Events"
+          checked={combined}
+          onChange={setCombined}
+          className="staff-lookup-combined"
+        />
+      )}
 
       <StudentLookup students={lookupStudents} today={today} onShow={onShow} />
     </div>

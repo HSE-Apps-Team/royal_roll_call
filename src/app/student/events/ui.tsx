@@ -6,6 +6,7 @@ import StatCard from "@/app/components/statCard";
 import Tabs from "@/app/components/tabs";
 import MyEventRow, { myEventStatus } from "@/app/components/myEventRow";
 import EmptyState from "@/app/components/emptyState";
+import Switch from "@/app/components/switch";
 import "@/app/css/student.css";
 
 import type { AttendanceStatus, MyEvent } from "@/actions/events";
@@ -15,10 +16,15 @@ type MyEventsUIProps = {
   events: MyEvent[];
   /** The school's date, ISO ("2026-11-25"). Today's events are still upcoming. */
   today: string;
+  /** Royals Outreach events are included in events, so the switch to show them is offered. */
+  outreachLinked?: boolean;
 };
 
-export default function MyEventsUI({ events, today }: MyEventsUIProps) {
+export default function MyEventsUI({ events: allEvents, today, outreachLinked = false }: MyEventsUIProps) {
   const [tab, setTab] = useState("upcoming");
+  // Combined with Royals Outreach by default
+  const [combined, setCombined] = useState(true);
+  const events = combined ? allEvents : allEvents.filter((e) => e.source === "rrc");
 
   const upcoming = events.filter((e) => e.date >= today);
   const past = events.filter((e) => e.date < today).reverse();
@@ -39,6 +45,15 @@ export default function MyEventsUI({ events, today }: MyEventsUIProps) {
       >
         My Events
       </PageTitle>
+
+      {outreachLinked && (
+        <Switch
+          label="Include Royals Outreach Events"
+          checked={combined}
+          onChange={setCombined}
+          className="my-events-combined"
+        />
+      )}
 
       {/* Stats */}
       <div className="my-events-stats">
@@ -71,7 +86,7 @@ export default function MyEventsUI({ events, today }: MyEventsUIProps) {
       ) : (
         <div>
           {shown.map((e) => (
-            <MyEventRow key={e.eventId} event={e} variant={tab === "upcoming" ? "upcoming" : "past"} today={today} />
+            <MyEventRow key={`${e.source}-${e.eventId}`} event={e} variant={tab === "upcoming" ? "upcoming" : "past"} today={today} />
           ))}
         </div>
       )}
