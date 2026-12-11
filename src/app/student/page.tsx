@@ -15,7 +15,7 @@ export default function StudentHomePage() {
 
 async function StudentHomeLoader() {
   await requireUser("student");
-  const [student, clubs, events] = await Promise.all([getCurrentStudent(), getMyClubs(), getMyEvents()]);
+  const [student, clubs, events] = await Promise.all([getCurrentStudent(), getMyClubs({ includeOutreach: true }), getMyEvents()]);
 
   return <StudentHomeUI student={student} clubs={clubs} events={events} today={schoolToday()} />;
 }

@@ -15,7 +15,7 @@ import type { MyEvent } from "@/actions/events";
 
 type StudentHomeUIProps = {
   student: CurrentStudent | null;
-  /** Active memberships, by club name. */
+  /** Active memberships, by club name, then Royals Outreach's. */
   clubs: StudentClub[];
   /** Required club events, soonest first. */
   events: MyEvent[];
@@ -29,7 +29,8 @@ const CLUB_ICON = "people";
 const EVENT_COUNT = 3;
 
 export default function StudentHomeUI({ student, clubs, events, today }: StudentHomeUIProps) {
-  const execClubs = clubs.filter((c) => c.isExec);
+  // The Club Executive Panel is only for this app's clubs
+  const execClubs = clubs.filter((c) => c.isExec && !c.outreach);
   const nextEvents = events.filter((e) => e.date >= today).slice(0, EVENT_COUNT);
 
   return (
@@ -96,10 +97,10 @@ export default function StudentHomeUI({ student, clubs, events, today }: Student
           <div className="student-home-clubs">
             {clubs.map((club) => (
               <ClubCard
-                key={club.clubId}
+                key={`${club.outreach ? "outreach" : "rrc"}-${club.clubId}`}
                 name={club.clubName}
                 icon={CLUB_ICON}
-                meta={club.groupName ?? undefined}
+                meta={[club.outreach && "Royals Outreach", club.groupName].filter(Boolean).join(" · ") || undefined}
               >
                 {club.isExec && (
                   <div>

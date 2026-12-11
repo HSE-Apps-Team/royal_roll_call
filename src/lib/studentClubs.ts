@@ -1,4 +1,5 @@
 import { db } from "@/db";
+import type { AppDb } from "@/db/outreach";
 import {
   clubData,
   clubMemberGroups,
@@ -19,17 +20,23 @@ export type StudentClub = {
   isActive: boolean;
   /** The student's member group in this club, or null when they are in none. */
   groupName: string | null;
+  /** A Royals Outreach club, read from its database. Its ID only means something there. */
+  outreach?: boolean;
 };
 
-export type ClubsOptions = { includeInactive?: boolean };
+export type ClubsOptions = {
+  includeInactive?: boolean;
+  /** The database to read: this app's by default, or Royals Outreach's (read only). */
+  from?: AppDb;
+};
 
 // A student's active clubs (inactive ones too with includeInactive), by club name. Deleted
 // clubs are left out.
 export const getClubsFor = async (
   studentId: number,
-  { includeInactive = false }: ClubsOptions = {},
+  { includeInactive = false, from = db }: ClubsOptions = {},
 ): Promise<StudentClub[]> => {
-  const clubs = await db
+  const clubs = await from
     .select({
       clubId: clubData.clubId,
       clubName: clubData.clubName,
@@ -48,7 +55,7 @@ export const getClubsFor = async (
     .orderBy(clubData.clubName);
   if (clubs.length === 0) return [];
 
-  const groups = await db
+  const groups = await from
     .select({ clubId: clubMemberGroups.clubId, groupName: clubMemberGroups.groupName })
     .from(studentClubGroupAssignment)
     .innerJoin(clubMemberGroups, eq(clubMemberGroups.groupId, studentClubGroupAssignment.groupId))
