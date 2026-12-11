@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextFetchEvent, NextRequest } from "next/server";
 import { auth } from "@/auth";
-import { DEV_PATH_HEADER } from "@/lib/auth/devAccounts";
+import { DEV_ROLE_COOKIE, DEV_ROLE_HEADER, devAreaForPath, isDevRole } from "@/lib/auth/devAccounts";
 import { isDevMode } from "@/lib/auth/domains";
 import { GATE_COOKIE, gatePassword, gateToken } from "@/lib/siteGate";
 
@@ -26,10 +26,18 @@ const signInCheck = auth((request) => {
   return NextResponse.next();
 });
 
+// Dev mode: the role comes from the area, and club panels act as the last area visited
 function devPassThrough(request: NextRequest) {
+  const area = devAreaForPath(request.nextUrl.pathname);
+  const last = request.cookies.get(DEV_ROLE_COOKIE)?.value;
+  const role = area === "club" ? (isDevRole(last) ? last : "admin") : area;
+
   const headers = new Headers(request.headers);
-  headers.set(DEV_PATH_HEADER, request.nextUrl.pathname);
-  return NextResponse.next({ request: { headers } });
+  headers.delete(DEV_ROLE_HEADER);
+  if (role) headers.set(DEV_ROLE_HEADER, role);
+  const response = NextResponse.next({ request: { headers } });
+  if (area && area !== "club" && area !== last) response.cookies.set(DEV_ROLE_COOKIE, area, { path: "/", sameSite: "lax" });
+  return response;
 }
 
 export async function proxy(request: NextRequest, event: NextFetchEvent) {

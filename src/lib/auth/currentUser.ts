@@ -15,7 +15,7 @@ import {
 } from "@/db/schema";
 import { ALL_PERMISSION_KEYS, isPermissionKey, type PermissionKey } from "@/lib/clubPermissions";
 import { findSchoolAdminByEmail, findStudentsByEmails } from "@/lib/ssot";
-import { DEV_ACCOUNTS, DEV_PATH_HEADER, devRoleForPath } from "./devAccounts";
+import { DEV_ACCOUNTS, DEV_ROLE_HEADER, isDevRole } from "./devAccounts";
 import { isDevMode, isStaffEmail, isStudentEmail } from "./domains";
 import { findStaffByEmail, staffName } from "./staffAccounts";
 
@@ -102,10 +102,10 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   return null;
 });
 
-// Dev mode: the fixed person for the page's path (src/lib/auth/devAccounts.ts), no sign-in
+// Dev mode: the fixed person for this request's role (set by src/proxy.ts; see devAccounts.ts), no sign-in
 async function devUser(): Promise<CurrentUser | null> {
-  const role = devRoleForPath((await headers()).get(DEV_PATH_HEADER) ?? "");
-  if (!role) return null;
+  const role = (await headers()).get(DEV_ROLE_HEADER);
+  if (!isDevRole(role)) return null;
   const { email, fName, lName } = DEV_ACCOUNTS[role];
 
   if (role === "admin") return { kind: "admin", email, fName, lName, adminId: "dev-admin" };
