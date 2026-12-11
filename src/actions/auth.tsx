@@ -15,10 +15,11 @@ import { RESET_MINUTES, hashToken, minutesFromNow, newToken } from "@/lib/auth/t
 
 export type FormState = { error?: string; message?: string } | undefined;
 
-// Only allow returning to a path on this site.
+// Only allow returning to a path on this site. Browsers read "/\host" (and "/<tab>/host") as
+// "//host", so backslashes, spaces and control characters are refused along with "//".
 const safeNext = (value: FormDataEntryValue | null): string => {
   const next = typeof value === "string" ? value : "";
-  return next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  return /^\/(?![/\\])[^\\\x00-\x20\x7f]*$/.test(next) ? next : "/";
 };
 
 const LOGIN_ERRORS: Record<string, string> = {
@@ -223,11 +224,19 @@ export async function resetPassword(_prev: FormState, formData: FormData): Promi
   const reset = await findReset(token);
   if (!reset) return { error: "This reset link has already been used or has expired. Ask for a new one." };
 
+  // Claim the link first; only one submit can win it
+  const claimed = await db
+    .update(passwordResets)
+    .set({ usedAt: new Date() })
+    .where(and(eq(passwordResets.resetId, reset.resetId), isNull(passwordResets.usedAt)))
+    .returning({ resetId: passwordResets.resetId });
+  if (claimed.length === 0) return { error: "This reset link has already been used. Ask for a new one." };
+
   await db
     .update(staffUserData)
     .set({ passwordHash: await hashPassword(password) })
     .where(eq(staffUserData.staffId, reset.staffId));
-  // Use up this link and any other open ones for the account
+  // Use up any other open links for the account
   await db
     .update(passwordResets)
     .set({ usedAt: new Date() })

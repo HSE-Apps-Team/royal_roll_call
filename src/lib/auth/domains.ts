@@ -16,5 +16,9 @@ export const isSchoolEmail = (email: string) => isStaffEmail(email) || isStudent
 // Deliberately loose: one @, something on each side, a dot in the domain, no spaces.
 export const looksLikeEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizeEmail(email));
 
-/** DEV_MODE=true turns off Microsoft sign-in and shows a "sign in as any email" form instead. */
-export const isDevMode = () => process.env.DEV_MODE?.toLowerCase() === "true";
+/**
+ * DEV_MODE=true turns off Microsoft sign-in and shows a "sign in as any email" form instead.
+ * Never on the production deployment: there it would let anyone sign in as anyone.
+ */
+export const isDevMode = () =>
+  process.env.DEV_MODE?.toLowerCase() === "true" && process.env.VERCEL_ENV !== "production";

@@ -121,7 +121,7 @@ export default function ClubDirectory({
 
       {deleting && (
         <ConfirmDialog
-          message={`Delete ${deleting.name}? It disappears from every list, and its attendance history stays on student records.`}
+          message={`Delete ${deleting.name}? It disappears from every list, including students' clubs and events. Only the site's admin can restore it.`}
           onClose={() => setDeleting(null)}
           onConfirm={() => {
             onDeleteClub(deleting.id);

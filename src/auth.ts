@@ -91,6 +91,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     async signIn({ user, account, profile }) {
       if (account?.provider !== "microsoft-entra-id") return true;
 
+      // Only accounts from HSE's own Microsoft tenant
+      const tenant = (profile as { tid?: string } | undefined)?.tid;
+      if (!tenant || tenant !== process.env.AUTH_MICROSOFT_ENTRA_TENANT_ID) return "/?error=domain";
+
       // Entra puts the school address in email or preferred_username depending on the account
       const email = normalizeEmail(
         user.email || (profile as { preferred_username?: string } | undefined)?.preferred_username,

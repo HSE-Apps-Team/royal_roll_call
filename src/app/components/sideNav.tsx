@@ -18,7 +18,7 @@ export type SideNavItem = {
   icon?: string;
   href?: string;
   onClick?: () => void;
-  /** Opens `href` in a new tab (Image Folder opens OneDrive). */
+  /** Opens `href` in a new tab. */
   external?: boolean;
   badge?: number | string;
   /** Renders a section group label instead of a link. */

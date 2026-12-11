@@ -12,13 +12,15 @@ import { getCurrentUser, homeFor } from "@/lib/auth/currentUser";
 // Errors Microsoft sign-in can come back with (Auth.js ?error= codes, plus our own "domain").
 const SIGN_IN_ERRORS: Record<string, string> = {
   domain: "Use your HSE Microsoft account (@hse.k12.in.us or @hsestudents.org). Coaches and other staff sign in below with email and password.",
-  AccessDenied: "That account can't sign in to Royal Roll Call.",
+  CredentialsSignin: "That email and password don't match an account.",
+  AccessDenied:"That account can't sign in to Royal Roll Call.",
   Configuration: "Microsoft sign-in isn't set up correctly. Let the site's admin know.",
   Verification: "That sign-in link has expired. Try again.",
 };
 
 // Only allow returning to a path on this site.
-const safeNext = (value: string | undefined) => (value && value.startsWith("/") && !value.startsWith("//") ? value : "");
+// Browsers read "/\host" (and "/<tab>/host") as "//host", so those are refused too.
+const safeNext = (value: string | undefined) => (value && /^\/(?![/\\])[^\\\x00-\x20\x7f]*$/.test(value) ? value : "");
 
 type SearchParams = Promise<{ next?: string; error?: string }>;
 

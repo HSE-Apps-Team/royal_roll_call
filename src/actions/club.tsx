@@ -54,6 +54,9 @@ export const updateClubConfigById = async (
   if (!clubName) {
     return { success: false, error: "Club name is required." };
   }
+  if (clubName.length > 100) {
+    return { success: false, error: "Club names can be up to 100 characters." };
+  }
 
   await db
     .update(clubData)

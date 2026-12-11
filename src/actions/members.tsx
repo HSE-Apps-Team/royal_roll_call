@@ -145,14 +145,16 @@ export type StudentListInfo = {
 // section is staff only (canSee), so club execs are refused.
 const assertMembersAccess = (clubId: number) => assertClubAccess(clubId, { section: "members" });
 
-// Staff sponsors and admins may add students to the student list and reactivate them.
-// Returns the email to record as changed_by, or null for anyone else (club execs).
+// HSE staff sponsors and admins may add students to the district's shared student list (hse-ssot)
+// and reactivate them. External staff (coaches) and club execs may not.
+// Returns the email to record as changed_by, or null for anyone else.
 const studentListEditor = async (clubId: number): Promise<string | null> => {
   const { user, access } = await assertMembersAccess(clubId);
+  if (user.kind === "external") return null;
   return access === "Staff" || access === "Admin" ? user.email : null;
 };
 
-const NOT_ALLOWED = "Only a staff sponsor or admin can change the student list. Ask a staff sponsor to add this student.";
+const NOT_ALLOWED = "Only an HSE staff sponsor or admin can change the school's student list. Ask them to add this student.";
 
 const SCHOOL_TIME_ZONE = "America/Indiana/Indianapolis";
 
@@ -590,9 +592,8 @@ export const reactivateStudentForClub = async (clubId: number, studentId: number
 //                                        Update                                        //
 //--------------------------------------------------------------------------------------//
 
-// Deactivating keeps the membership and all club history. Making an inactive member active
-// again emails them like a new member; deactivating sends nothing. Members who left school
-// cannot be made active.
+// Deactivating keeps the membership and all club history. Members who left school cannot be
+// made active again.
 export const setMembersActive = async (
   clubId: number,
   studentIds: number[],
@@ -626,8 +627,15 @@ export const assignMembersToGroup = async (
   groupId: number | null,
 ): Promise<{ success: boolean; count: number; error?: string }> => {
   await assertMembersAccess(clubId);
-  const ids = toIds(studentIds);
-  if (ids.length === 0) return { success: true, count: 0 };
+  const wanted = toIds(studentIds);
+  if (wanted.length === 0) return { success: true, count: 0 };
+  // Only this club's members can be put in its groups
+  const memberRows = await db
+    .select({ studentId: studentClubMembership.studentId })
+    .from(studentClubMembership)
+    .where(and(eq(studentClubMembership.clubId, clubId), inArray(studentClubMembership.studentId, wanted)));
+  const ids = [...new Set(memberRows.map((m) => m.studentId).filter((id): id is number => id !== null))];
+  if (ids.length === 0) return { success: false, count: 0, error: "Those students aren't members of this club." };
 
   if (groupId !== null) {
     const [group, current] = await Promise.all([

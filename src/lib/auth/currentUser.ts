@@ -149,7 +149,7 @@ export async function isClubExec(studentId: number, clubId: number): Promise<boo
 
 /** This user's access to a club's panel, or null when they may not open it (or it doesn't exist). */
 export async function clubAccessFor(user: CurrentUser | null, clubId: number): Promise<ClubAccess | null> {
-  if (!user || !Number.isInteger(clubId) || !(await clubExists(clubId))) return null;
+  if (!user || !Number.isInteger(clubId) || clubId < 1 || clubId > 2_147_483_647 || !(await clubExists(clubId))) return null;
   switch (user.kind) {
     case "admin":
       return "Admin";

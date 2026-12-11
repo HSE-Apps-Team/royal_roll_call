@@ -22,6 +22,8 @@ type EventsUIProps = {
   /** Oldest first. */
   events: ClubEventSummary[];
   groups: EventGroupOption[];
+  /** Whether this user may open Member Groups (club execs may not). */
+  canEditGroups: boolean;
   /** The school's date, e.g. "2026-11-25". */
   today: string;
   /** From ?edit=, opens that event's Edit Event dialog on load. */
@@ -33,7 +35,7 @@ type Tab = "upcoming" | "past";
 // What the dialog is showing: a new event, an event being edited, or nothing
 type Editing = { event: ClubEventSummary | null } | null;
 
-export default function EventsUI({ clubId, clubName, events, groups, today, initialEditId }: EventsUIProps) {
+export default function EventsUI({ clubId, clubName, events, groups, canEditGroups, today, initialEditId }: EventsUIProps) {
   const router = useRouter();
 
   const [tab, setTab] = useState<Tab>("upcoming");
@@ -108,6 +110,7 @@ export default function EventsUI({ clubId, clubName, events, groups, today, init
           clubId={clubId}
           event={editing.event}
           groups={groups}
+          canEditGroups={canEditGroups}
           onClose={closeDialog}
         />
       )}

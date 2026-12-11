@@ -25,6 +25,8 @@ type EventDialogProps = {
   /** Null to create an event. */
   event: ClubEventSummary | null;
   groups: EventGroupOption[];
+  /** Whether to link to Member Groups (club execs can't open it). */
+  canEditGroups: boolean;
   onClose: () => void;
 };
 
@@ -49,7 +51,7 @@ const blankTime = (key: number, location = ""): DraftTime => ({
 
 const endsBeforeStart = (t: DraftTime) => !!t.startTime && !!t.endTime && t.endTime <= t.startTime;
 
-export default function EventDialog({ clubId, event, groups, onClose }: EventDialogProps) {
+export default function EventDialog({ clubId, event, groups, canEditGroups, onClose }: EventDialogProps) {
   const { showToast } = useToast();
   const isEdit = event !== null;
 
@@ -265,7 +267,13 @@ export default function EventDialog({ clubId, event, groups, onClose }: EventDia
           {groups.length === 0 ? (
             <p className="event-dialog-note">
               This club has no member groups yet.{" "}
-              <Link href={`/club/${clubId}/groups`}>Create a member group</Link> first, then assign it here.
+              {canEditGroups ? (
+                <>
+                  <Link href={`/club/${clubId}/groups`}>Create a member group</Link> first, then assign it here.
+                </>
+              ) : (
+                "Ask a staff sponsor to create one first, then assign it here."
+              )}
             </p>
           ) : (
             <>

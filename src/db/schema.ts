@@ -34,6 +34,9 @@ export const staffUserData = pgTable("staff_user_data", {
   passwordHash:  text("password_hash"),
   createdAt:     timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   lastLoginAt:   timestamp("last_login_at", { withTimezone: true }),
+  // Password sign-in lockout (external staff): 10 wrong passwords in a row locks for 15 minutes.
+  failedLogins:  integer("failed_logins").notNull().default(0),
+  lockedUntil:   timestamp("locked_until", { withTimezone: true }),
 }, (t) => ({
   emailLowerUnique: uniqueIndex("staff_user_data_email_lower_unique").on(sql`lower(${t.email})`),
   authTypeCheck:    check("staff_user_data_auth_type_check", sql`${t.authType} in ('microsoft', 'external')`),

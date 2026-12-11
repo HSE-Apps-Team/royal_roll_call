@@ -300,6 +300,7 @@ export async function createClub(name: string, schoolStaffId?: string): Promise<
   const user = await assertUser("admin", "staff");
   const clubName = name.trim().replace(/\s+/g, " ");
   if (!clubName) return fail("Club name is required.");
+  if (clubName.length > 100) return fail("Club names can be up to 100 characters.");
 
   const [existing] = await db
     .select({ clubId: clubData.clubId })

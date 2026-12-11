@@ -5,6 +5,7 @@ import EventsUI from "./ui";
 import { getClubName } from "@/actions/club";
 import { getClubEvents, getEventGroupOptions } from "@/actions/events";
 import { requireClubAccess } from "@/lib/auth/guards";
+import { canSee } from "@/lib/canSee";
 import { schoolToday } from "@/lib/schoolDate";
 
 export default function EventsPage({ params, searchParams }: PageProps<"/club/[clubId]/events">) {
@@ -25,7 +26,7 @@ async function EventsLoader({
   await connection();
   const clubId = Number((await params).clubId);
   if (!Number.isInteger(clubId)) notFound();
-  await requireClubAccess(clubId, "events");
+  const access = await requireClubAccess(clubId, "events");
 
   // ?edit=12 opens that event's Edit Event dialog (the attendance page's Edit Event button)
   const edit = (await searchParams).edit;
@@ -44,6 +45,7 @@ async function EventsLoader({
       clubName={clubName}
       events={events}
       groups={groups}
+      canEditGroups={canSee("groups", access)}
       today={schoolToday()}
       initialEditId={Number.isInteger(editId) && editId > 0 ? editId : null}
     />

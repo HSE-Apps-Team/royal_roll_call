@@ -8,7 +8,8 @@ export const metadata = { title: "Royal Roll Call", robots: { index: false, foll
 // Only allow redirecting back to a path on this site.
 function safeNext(value: FormDataEntryValue | string | undefined | null): string {
   const next = typeof value === "string" ? value : "/";
-  return next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  // Browsers read "/\host" (and "/<tab>/host") as "//host", so those are refused too
+  return /^\/(?![/\\])[^\\\x00-\x20\x7f]*$/.test(next) ? next : "/";
 }
 
 async function unlock(formData: FormData) {
