@@ -6,8 +6,8 @@ import { createHash } from "node:crypto";
 //   EMAIL_SENDING      "on" to send at all. Anything else: nothing is sent (staffEmails.ts logs the
 //                      email, with its link, to the server console instead).
 //   RESEND_API_KEY     required to send anything
-//   EMAIL_FROM         sender, default "Royal Roll Call <info@royalsoutreach.com>"
-//   EMAIL_FROM_UPDATES sender of student emails, default "Royal Roll Call <updates@royalsoutreach.com>"
+//   EMAIL_FROM         optional sender override, default "Royal Roll Call <no-reply@royalrollcall.hseapps.org>"
+//   EMAIL_FROM_UPDATES optional sender override for student emails, same default
 //   EMAIL_REPLY_TO     optional address replies go to when an email does not set its own
 //   EMAIL_LIVE         "true" once the site launches. Until then, production sends every email to
 //                      a test inbox instead of the real person (see PRELAUNCH_INBOXES below).
@@ -32,8 +32,9 @@ export type SendResult = { sent: number } | { sent: 0; error: string };
 const RESEND_URL = "https://api.resend.com/emails";
 const RESEND_BATCH_URL = "https://api.resend.com/emails/batch";
 const BATCH_LIMIT = 100;
-const DEFAULT_FROM = "Royal Roll Call <info@royalsoutreach.com>";
-const UPDATES_FROM = "Royal Roll Call <updates@royalsoutreach.com>";
+// Every email comes from the no-reply address on the domain verified in Resend
+const DEFAULT_FROM = "Royal Roll Call <no-reply@royalrollcall.hseapps.org>";
+const UPDATES_FROM = DEFAULT_FROM;
 // Resend takes up to 50 reply-to addresses.
 const MAX_REPLY_TO = 50;
 
