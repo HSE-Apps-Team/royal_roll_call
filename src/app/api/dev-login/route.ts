@@ -2,11 +2,11 @@ import { notFound } from "next/navigation";
 import type { NextRequest } from "next/server";
 import { signIn } from "@/auth";
 import { isDevMode } from "@/lib/auth/domains";
-import { DEV_ADMIN_EMAIL, DEV_STAFF_EMAIL, isDevRole } from "@/lib/auth/devAccounts";
+import { DEV_ADMIN_EMAIL, DEV_STAFF_EMAIL, DEV_STUDENT_ID, isDevRole } from "@/lib/auth/devAccounts";
 import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { studentClubMembership } from "@/db/schema";
-import { getFirstActiveStudentEmail, getStudentsByIds } from "@/lib/ssot";
+import { getFirstActiveStudentEmail, getStudent, getStudentsByIds } from "@/lib/ssot";
 
 // DEV_MODE only: /api/dev-login?as=student&next=/student signs in as that role's dev account and
 // goes on to `next`. The proxy sends signed-out (or wrong-role) visits to /student, /staff and
@@ -15,8 +15,11 @@ import { getFirstActiveStudentEmail, getStudentsByIds } from "@/lib/ssot";
 const safeNext = (value: string | null, fallback: string) =>
   value && /^\/(?![/\\])[^\\\x00-\x20\x7f]*$/.test(value) ? value : fallback;
 
-// A student who's in a club (so Student Home has something on it), else the first active student
+// The dev student (DEV_STUDENT_ID); failing that a student who's in a club, else the first active student
 async function devStudentEmail(): Promise<string | null> {
+  const dev = await getStudent(DEV_STUDENT_ID);
+  if (dev?.active) return dev.email;
+
   const members = await db
     .selectDistinct({ studentId: studentClubMembership.studentId })
     .from(studentClubMembership)
