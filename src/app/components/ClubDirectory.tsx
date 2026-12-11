@@ -23,8 +23,6 @@ export type DirectoryClub = {
   /** Bootstrap Icons name without the `bi-` prefix. */
   icon: string;
   members: number;
-  /** Number of categories; 0 shows "General Hours Only". */
-  categories: number;
   staff: DirectoryStaff[];
 };
 
@@ -57,13 +55,13 @@ const CHIDI = { id: 5, fName: "Chidi", lName: "Okafor" };
 const PRIYA = { id: 6, fName: "Priya", lName: "Patel" };
 
 const DEFAULT_CLUBS: DirectoryClub[] = [
-  { id: 1, name: "Key Club", icon: "heart", members: 64, categories: 2, staff: [TOM, PRIYA] },
-  { id: 2, name: "Art Club", icon: "palette", members: 41, categories: 2, staff: [DAVID] },
-  { id: 3, name: "Robotics Club", icon: "gear", members: 28, categories: 0, staff: [CHIDI] },
-  { id: 4, name: "National Honor Society", icon: "award", members: 120, categories: 3, staff: [IROH, LINH] },
-  { id: 5, name: "Spanish Honor Society", icon: "translate", members: 52, categories: 1, staff: [LINH] },
-  { id: 6, name: "Student Council", icon: "megaphone", members: 86, categories: 2, staff: [IROH] },
-  { id: 7, name: "Chess Club", icon: "puzzle", members: 19, categories: 0, staff: [] },
+  { id: 1, name: "Key Club", icon: "heart", members: 64, staff: [TOM, PRIYA] },
+  { id: 2, name: "Art Club", icon: "palette", members: 41, staff: [DAVID] },
+  { id: 3, name: "Robotics Club", icon: "gear", members: 28, staff: [CHIDI] },
+  { id: 4, name: "National Honor Society", icon: "award", members: 120, staff: [IROH, LINH] },
+  { id: 5, name: "Spanish Honor Society", icon: "translate", members: 52, staff: [LINH] },
+  { id: 6, name: "Student Council", icon: "megaphone", members: 86, staff: [IROH] },
+  { id: 7, name: "Chess Club", icon: "puzzle", members: 19, staff: [] },
 ];
 
 const DEFAULT_STAFF: DirectoryStaff[] = [IROH, TOM, DAVID, LINH, CHIDI, PRIYA];
@@ -124,9 +122,7 @@ export default function ClubDirectory({
               key={c.id}
               name={c.name}
               icon={c.icon}
-              meta={`${plural(c.members, "Member")} · ${
-                c.categories ? plural(c.categories, "Category", "Categories") : "General Hours Only"
-              }`}
+              meta={plural(c.members, "Member")}
               actions={
                 <>
                   {(onOpenPanel || panelHref) && (
@@ -194,7 +190,7 @@ export default function ClubDirectory({
       )}
       {deleting && onDeleteClub && (
         <ConfirmDialog
-          message={`Delete ${deleting.name}? Its categories, member groups and opportunities will be removed, and its pending hour requests will be denied. Logged hours stay on student records.`}
+          message={`Delete ${deleting.name}? It disappears from every list, and its attendance history stays on student records.`}
           onClose={() => setDeleting(null)}
           onConfirm={() => {
             onDeleteClub(deleting.id);

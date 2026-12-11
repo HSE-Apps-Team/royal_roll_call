@@ -15,7 +15,7 @@ export type RosterStudent = {
   id: string;
   fName: string;
   lName: string;
-  /** Extra text after the ID ("Signed up Oct 1"). */
+  /** Extra text after the ID ("Exec"). */
   meta?: string;
 };
 
@@ -25,7 +25,7 @@ type StudentRosterModalProps = {
   /** Shows a remove button on each row when set. */
   onRemove?: (id: string) => void;
   removeLabel?: string;
-  /** Buttons placed before Done (e.g. Export Registered). */
+  /** Buttons placed before Done (e.g. an export button). */
   footerActions?: React.ReactNode;
   onClose?: () => void;
   /** Rows shown at once; search narrows the rest. */

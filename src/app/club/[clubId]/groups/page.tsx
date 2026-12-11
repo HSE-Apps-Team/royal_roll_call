@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import MemberGroupsUI from "./ui";
 import { getClubConfigById } from "@/actions/club";
-import { getClubCategories } from "@/actions/categories";
 import { getClubMembers } from "@/actions/members";
 import { getMemberGroups } from "@/actions/groups";
 
@@ -18,10 +17,9 @@ async function MemberGroupsLoader({ params }: { params: Promise<{ clubId: string
   const clubId = Number((await params).clubId);
   if (!Number.isInteger(clubId)) notFound();
 
-  const [club, groups, categories, members] = await Promise.all([
+  const [club, groups, members] = await Promise.all([
     getClubConfigById(clubId),
     getMemberGroups(clubId),
-    getClubCategories(clubId),
     getClubMembers(clubId),
   ]);
   if (!club) notFound();
@@ -31,7 +29,6 @@ async function MemberGroupsLoader({ params }: { params: Promise<{ clubId: string
       clubId={clubId}
       clubName={club.clubName}
       initialGroups={groups}
-      categories={categories}
       members={members}
     />
   );

@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import ClubPanelNavUI from "./nav";
-import { getClubPendingRequestCount } from "@/actions/clubRequests";
 import { getClubEventsTodayCount } from "@/actions/events";
 import "../../css/shell.css";
 
@@ -24,9 +23,7 @@ async function ClubPanelNavLoader({ params }: { params: Promise<{ clubId: string
   // The Events badge counts today's events, so the nav renders at request time
   await connection();
   const clubId = Number((await params).clubId);
-  const [pendingRequests, eventsToday] = Number.isInteger(clubId)
-    ? await Promise.all([getClubPendingRequestCount(clubId), getClubEventsTodayCount(clubId)])
-    : [0, 0];
+  const eventsToday = Number.isInteger(clubId) ? await getClubEventsTodayCount(clubId) : 0;
 
-  return <ClubPanelNavUI pendingRequests={pendingRequests} eventsToday={eventsToday} />;
+  return <ClubPanelNavUI eventsToday={eventsToday} />;
 }

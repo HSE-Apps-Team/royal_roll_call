@@ -23,7 +23,7 @@ const DEFAULT_LINES: SchoolFooterLine[] = [
   { icon: "printer-fill", text: "Fax (317) 594-4199" },
 ];
 
-// Navy HSE footer with the lion head, school name and contact lines (coordinator page, homepage)
+// Navy HSE footer with the lion head, school name and contact lines (homepage)
 export default function SchoolFooter({ lines = DEFAULT_LINES, bottom, className = "" }: SchoolFooterProps) {
   return (
     <footer className={`school-footer ${className}`.trim()}>

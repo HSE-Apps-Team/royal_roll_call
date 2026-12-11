@@ -14,7 +14,7 @@ export default function ClubOverviewPage({ params }: PageProps<"/club/[clubId]">
 }
 
 async function ClubOverviewLoader({ params }: { params: Promise<{ clubId: string }> }) {
-  // Waiting requests and upcoming opportunities change by the minute, so this renders at request time
+  // Today's events and check in counts change by the minute, so this renders at request time
   await connection();
   const clubId = Number((await params).clubId);
   if (!Number.isInteger(clubId)) notFound();

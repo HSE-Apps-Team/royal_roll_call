@@ -1,15 +1,8 @@
 "use server";
 
 import { db } from "@/db";
-import {
-  categoryData,
-  clubData,
-  clubStaffAssignment,
-  loggedHours,
-  staffUserData,
-  studentClubMembership,
-} from "@/db/schema";
-import { and, count, eq, inArray, sql } from "drizzle-orm";
+import { clubData, clubStaffAssignment, staffUserData, studentClubMembership } from "@/db/schema";
+import { and, count, eq, sql } from "drizzle-orm";
 import { refresh } from "next/cache";
 
 // The All Clubs page (staff and admin): every club, creating clubs, assigning staff and,
@@ -28,7 +21,6 @@ export type DirectoryClubRow = {
   clubName: string;
   /** Active members (a missing status counts as active). */
   members: number;
-  categories: number;
   staff: StaffMember[];
 };
 
@@ -48,9 +40,9 @@ export const getAllStaff = async (): Promise<StaffMember[]> => {
   return staff.map((s) => ({ staffId: s.staffId, fName: s.fName ?? "", lName: s.lName ?? "" }));
 };
 
-// Every club with its member count, category count and assigned staff, for All Clubs.
+// Every club with its member count and assigned staff, for All Clubs.
 export const getAllClubs = async (): Promise<DirectoryClubRow[]> => {
-  const [clubs, members, categories, staff] = await Promise.all([
+  const [clubs, members, staff] = await Promise.all([
     db
       .select({ clubId: clubData.clubId, clubName: clubData.clubName })
       .from(clubData)
@@ -61,10 +53,6 @@ export const getAllClubs = async (): Promise<DirectoryClubRow[]> => {
       .from(studentClubMembership)
       .where(sql`coalesce(${studentClubMembership.membership_status}, true)`)
       .groupBy(studentClubMembership.clubId),
-    db
-      .select({ clubId: categoryData.clubId, n: count() })
-      .from(categoryData)
-      .groupBy(categoryData.clubId),
     db
       .select({
         clubId: clubStaffAssignment.clubId,
@@ -77,13 +65,11 @@ export const getAllClubs = async (): Promise<DirectoryClubRow[]> => {
       .orderBy(staffUserData.lName, staffUserData.fName),
   ]);
 
-  const countIn = (rows: typeof members, clubId: number) => rows.find((r) => r.clubId === clubId)?.n ?? 0;
 
   return clubs.map((c) => ({
     clubId: c.clubId,
     clubName: c.clubName ?? "",
-    members: countIn(members, c.clubId),
-    categories: countIn(categories, c.clubId),
+    members: members.find((m) => m.clubId === c.clubId)?.n ?? 0,
     staff: staff
       .filter((s) => s.clubId === c.clubId)
       .map((s) => ({ staffId: s.staffId, fName: s.fName ?? "", lName: s.lName ?? "" })),
@@ -94,7 +80,7 @@ export const getAllClubs = async (): Promise<DirectoryClubRow[]> => {
 //                                        Create                                        //
 //--------------------------------------------------------------------------------------//
 
-// A new club only has a name; its hour settings are filled in on Club Config.
+// A new club only has a name; its logo is set on Club Config.
 // Staff and admins can create clubs and assign staff. Deleting clubs is admin only.
 export const createClub = async (name: string, staffId: number | null): Promise<ActionResult> => {
   const clubName = name.trim().replace(/\s+/g, " ");
@@ -143,29 +129,11 @@ export const removeStaffFromClub = async (clubId: number, staffId: number): Prom
   return { success: true };
 };
 
-const DELETED_CLUB_MESSAGE = "This club was deleted.";
-
-// Soft delete: the club and everything under it stay in the database, so students' logged
-// hours keep their club and category names. The club disappears from every list and its
-// panel 404s. Undo by setting is_deleted back to false (denied requests stay denied).
+// Soft delete: the club and everything under it stay in the database, so attendance history
+// keeps the club name. The club disappears from every list and its panel 404s. Undo by setting
+// is_deleted back to false.
 // TODO: check the session is an admin once auth is added
 export const deleteClub = async (clubId: number): Promise<ActionResult> => {
-  // No one can review a deleted club's requests, so pending ones are denied. As with an exec's
-  // deny, a coordinator who never verified the request is dropped from it.
-  await db
-    .update(loggedHours)
-    .set({
-      status: "Denied",
-      denyMessage: DELETED_CLUB_MESSAGE,
-      coordinatorName: sql`case when ${loggedHours.status} = 'Pending Email Verification' then null else ${loggedHours.coordinatorName} end`,
-      coordinatorEmail: sql`case when ${loggedHours.status} = 'Pending Email Verification' then null else ${loggedHours.coordinatorEmail} end`,
-    })
-    .where(
-      and(
-        eq(loggedHours.clubId, clubId),
-        inArray(loggedHours.status, ["Pending Email Verification", "Pending Club Verification"]),
-      ),
-    );
   await db.update(clubData).set({ isDeleted: true }).where(eq(clubData.clubId, clubId));
 
   refresh();

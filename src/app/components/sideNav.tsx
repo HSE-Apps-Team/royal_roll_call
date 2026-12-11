@@ -5,14 +5,14 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import "bootstrap-icons/font/bootstrap-icons.css";
-import royalsOutreachLogo from "../assets/logo.png";
+import royalRollCallLogo from "../assets/logo.png";
 import "../css/shell.css";
 import { fullName, initials, type PersonName } from "@/lib/personName";
 
 export type SideNavItem = {
   value?: string;
   label?: string;
-  /** Shorter label used by bottomNav ("Requests" instead of "My Requests"). */
+  /** Shorter label used by bottomNav ("Events" instead of "My Events"). */
   shortLabel?: string;
   icon?: string;
   href?: string;
@@ -36,14 +36,7 @@ export type SideNavBack = {
 
 export const STUDENT_NAV_ITEMS: SideNavItem[] = [
   { value: "home", label: "Home", icon: "house" },
-  { value: "log", label: "Log Hours", icon: "plus-circle" },
-  { value: "hours", label: "Goal Progress", shortLabel: "Goals", icon: "bullseye" },
-  { value: "req", label: "My Requests", shortLabel: "Requests", icon: "inbox", badge: 2 },
   { value: "events", label: "My Events", shortLabel: "Events", icon: "calendar-check" },
-  { section: "Clubs" },
-  { value: "opps", label: "Opportunities", shortLabel: "Sign Ups", icon: "calendar-event" },
-  { section: "Account" },
-  { value: "export", label: "Export Portfolio", shortLabel: "Export", icon: "file-earmark-arrow-down" },
 ];
 
 export const DEFAULT_NAV_USER: SideNavUser = {
@@ -111,41 +104,41 @@ export function NavItemLink({
 }
 
 type NavLockupProps = {
-  /** Link target. Pass null for a static lockup (coordinator page, no account). */
+  /** Link target. Pass null for a static lockup (a page with no account). */
   logoHref?: string | null;
   small?: boolean;
   className?: string;
 };
 
-/** ROYALS / OUTREACH logo lockup shared by sideNav and MobileNav (pass logoHref={null} for a static lockup). */
+/** ROYAL / ROLL CALL logo lockup shared by sideNav and MobileNav (pass logoHref={null} for a static lockup). */
 export function NavLockup({ logoHref = "/", small = false, className = "" }: NavLockupProps) {
   const classes = `side-nav-brand ${small ? "side-nav-brand-small" : ""} ${className}`.replace(/\s+/g, " ").trim();
   const content = (
     <>
       <Image
-        src={royalsOutreachLogo}
+        src={royalRollCallLogo}
         alt=""
         width={52}
         height={52}
         className="side-nav-logo"
       />
       <span className="side-nav-lockup">
-        <span className="side-nav-lockup-title">ROYALS</span>
-        <span className="side-nav-lockup-subtitle">OUTREACH</span>
+        <span className="side-nav-lockup-title">ROYAL</span>
+        <span className="side-nav-lockup-subtitle">ROLL CALL</span>
       </span>
     </>
   );
 
   if (logoHref === null) {
     return (
-      <div className={classes} role="img" aria-label="Royals Outreach">
+      <div className={classes} role="img" aria-label="Royal Roll Call">
         {content}
       </div>
     );
   }
 
   return (
-    <Link href={logoHref} className={classes} aria-label="Royals Outreach Home">
+    <Link href={logoHref} className={classes} aria-label="Royal Roll Call Home">
       {content}
     </Link>
   );

@@ -3,22 +3,22 @@
 import { useCallback, useRef, useState } from "react";
 import PageTitle from "./pageTitle";
 import StudentLookup, { type LookupStudent } from "./studentLookup";
-import type { HourRequest } from "./requestRow";
 import "../css/staff.css";
 import { useToast } from "../context/ToastContext";
 import { getStudentLookupDetail, type StudentIndexEntry, type StudentLookupDetail } from "@/actions/studentLookup";
-import { updateClubRequest } from "@/actions/clubRequests";
 
 type StudentLookupViewProps = {
   students: StudentIndexEntry[];
+  /** The school's date, ISO ("2026-11-25"). */
+  today: string;
 };
 
 /**
  * The Look Up Students page body for staff and admins, wired to the student lookup actions.
- * Search runs over every student in the school; a student's clubs and hours are fetched
- * when their tab is shown, so the page never loads the whole school's hours at once.
+ * Search runs over every student in the school; a student's clubs and events are fetched
+ * when their tab is shown, so the page never loads the whole school's attendance at once.
  */
-export default function StudentLookupView({ students }: StudentLookupViewProps) {
+export default function StudentLookupView({ students, today }: StudentLookupViewProps) {
   const { showToast } = useToast();
   const [details, setDetails] = useState<Record<number, StudentLookupDetail>>({});
   const requested = useRef(new Set<number>());
@@ -59,52 +59,31 @@ export default function StudentLookupView({ students }: StudentLookupViewProps) 
       loading: !detail,
       clubs: (detail?.clubs ?? []).map((c) => ({
         name: c.clubName,
-        goal: c.goal,
         exec: c.isExec,
+        group: c.groupName ?? undefined,
         inactive: !c.isActive,
-        categories: c.categories.map((k) => ({ name: k.name, goal: k.goal, value: k.value })),
-        added: c.added,
-        earned: c.earned,
       })),
-      logs: detail?.requests ?? [],
+      events: (detail?.events ?? []).map((e) => ({
+        id: e.eventId,
+        name: e.name,
+        club: e.clubName,
+        date: e.date,
+        status: e.status,
+      })),
     };
   });
-
-  // Staff can edit hours, date and status in any club; the category stays as logged
-  const saveLog = async (edited: HourRequest) => {
-    const owner = Object.entries(details).find(([, d]) => d.requests.some((r) => r.id === edited.id));
-    const request = owner?.[1].requests.find((r) => r.id === edited.id);
-    if (!owner || !request || request.clubId === null) return;
-
-    try {
-      const result = await updateClubRequest(request.clubId, request.id, {
-        hours: edited.hours,
-        isoDate: edited.isoDate ?? request.isoDate,
-        categoryId: request.categoryId,
-        status: edited.status,
-      });
-      if (!result.success) {
-        showToast(result.error, "danger");
-        return;
-      }
-      await load(Number(owner[0]));
-      showToast("Logged hours updated.", "success");
-    } catch {
-      showToast("Could not save those hours. Please try again.", "danger");
-    }
-  };
 
   return (
     <div className="staff-lookup">
       <PageTitle
         align="left"
-        subtitle="Search by name, email or student ID to see hours, clubs and requests."
+        subtitle="Search by name, email or student ID to see clubs, groups and event attendance."
         style={{ margin: 0 }}
       >
         Look Up Students
       </PageTitle>
 
-      <StudentLookup students={lookupStudents} onShow={onShow} onSaveLog={saveLog} />
+      <StudentLookup students={lookupStudents} today={today} onShow={onShow} />
     </div>
   );
 }

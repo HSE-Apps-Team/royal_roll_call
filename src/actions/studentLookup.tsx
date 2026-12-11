@@ -1,9 +1,10 @@
 "use server";
 
-import { getStudentGoalProgress, getStudentRequests, type ClubGoalProgress, type MyRequest } from "@/actions/hours";
+import { getStudentEvents, type StudentEventRecord } from "@/actions/events";
 import { getAllStudents } from "@/lib/ssot";
+import { getClubsFor, type StudentClub } from "@/lib/studentClubs";
 
-/** A student in the Look Up Students search. Clubs and hours load when the student is picked. */
+/** A student in the Look Up Students search. Clubs and events load when the student is picked. */
 export type StudentIndexEntry = {
   studentId: number;
   fName: string;
@@ -14,10 +15,11 @@ export type StudentIndexEntry = {
   active: boolean;
 };
 
-/** One student's clubs (inactive memberships too) and every request they logged. */
+/** One student's clubs (inactive memberships too) and their required events in every club. */
 export type StudentLookupDetail = {
-  clubs: ClubGoalProgress[];
-  requests: MyRequest[];
+  clubs: StudentClub[];
+  /** Soonest first. */
+  events: StudentEventRecord[];
 };
 
 //--------------------------------------------------------------------------------------//
@@ -40,7 +42,21 @@ export const getStudentIndex = async (): Promise<StudentIndexEntry[]> => {
 };
 
 // Every club involvement, not just the clubs the staff member sponsors.
+// TODO: check the session is staff or admin once auth is added
 export const getStudentLookupDetail = async (studentId: number): Promise<StudentLookupDetail> => {
-  const [clubs, requests] = await Promise.all([getStudentGoalProgress(studentId), getStudentRequests(studentId)]);
-  return { clubs, requests };
+  const [clubs, events] = await Promise.all([
+    getClubsFor(studentId, { includeInactive: true }),
+    getStudentEvents(studentId),
+  ]);
+
+  return {
+    clubs,
+    events: events.map((e) => ({
+      eventId: e.eventId,
+      clubName: e.clubName,
+      name: e.name,
+      date: e.date,
+      status: e.attendance?.status ?? null,
+    })),
+  };
 };

@@ -6,7 +6,7 @@ type BannerHeaderProps = {
   /** Small uppercase silver line above the title ("Class Of 2029"). */
   eyebrow?: React.ReactNode;
   subtitle?: React.ReactNode;
-  /** Right-side content (e.g. the Log Hours button). Wraps below the title when narrow. */
+  /** Right-side content (e.g. a page action button). Wraps below the title when narrow. */
   children?: React.ReactNode;
   className?: string;
   style?: React.CSSProperties;

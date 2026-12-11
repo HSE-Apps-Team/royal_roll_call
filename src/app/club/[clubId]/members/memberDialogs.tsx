@@ -71,7 +71,7 @@ export function RemoveMembersDialog({ count, onDeactivate, onDelete, onClose }: 
             value: "deactivate",
             icon: "person-dash",
             title: "Deactivate Membership",
-            description: "Keeps their hours and club history. They can be reactivated later.",
+            description: "Keeps their attendance and club history. They can be reactivated later.",
           },
           {
             value: "delete",
@@ -79,7 +79,7 @@ export function RemoveMembersDialog({ count, onDeactivate, onDelete, onClose }: 
             tone: "danger",
             title: "Remove Membership And History",
             description:
-              "Deletes their logged hours, member group, roles and opportunity sign ups in this club. This cannot be undone.",
+              "Deletes their member group, roles and event attendance in this club. This cannot be undone.",
           },
         ]}
       />

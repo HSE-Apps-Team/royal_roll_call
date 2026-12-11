@@ -13,19 +13,16 @@ import StudentRosterModal from "@/app/components/StudentRosterModal";
 import EmptyState from "@/app/components/emptyState";
 import "@/app/css/club.css";
 import { useToast } from "@/app/context/ToastContext";
-import { formatHours } from "@/lib/formatHours";
 import { fullName } from "@/lib/personName";
 import { plural } from "@/lib/plural";
 
 import { saveMemberGroups, type MemberGroup } from "@/actions/groups";
-import type { ClubCategory } from "@/actions/categories";
 import type { ClubMember } from "@/actions/members";
 
 type MemberGroupsUIProps = {
   clubId: number;
   clubName: string;
   initialGroups: MemberGroup[];
-  categories: ClubCategory[];
   members: ClubMember[];
 };
 
@@ -34,7 +31,7 @@ const SEARCH_LIMIT = 5;
 // Students who left school or are not on the student list can stay in their group but not join one
 const canJoinGroup = (m: ClubMember) => !m.leftSchool && !m.unknownStudent;
 
-export default function MemberGroupsUI({ clubId, clubName, initialGroups, categories, members }: MemberGroupsUIProps) {
+export default function MemberGroupsUI({ clubId, clubName, initialGroups, members }: MemberGroupsUIProps) {
   const { showToast } = useToast();
   // Unsaved groups get negative ids until the server assigns real ones
   const nextTempId = useRef(-1);
@@ -79,7 +76,7 @@ export default function MemberGroupsUI({ clubId, clubName, initialGroups, catego
 
   const addGroup = () => {
     const groupId = nextTempId.current--;
-    setGroups((prev) => [...prev, { groupId, groupName: "New Group", categoryIds: [], studentIds: [] }]);
+    setGroups((prev) => [...prev, { groupId, groupName: "New Group", studentIds: [] }]);
     selectGroup(groupId);
   };
 
@@ -88,14 +85,6 @@ export default function MemberGroupsUI({ clubId, clubName, initialGroups, catego
     if (group.groupId > 0) setDeletedIds((prev) => [...prev, group.groupId]);
     setPendingDelete(null);
   };
-
-  const toggleCategory = (categoryId: number) =>
-    updateCurrent((g) => ({
-      ...g,
-      categoryIds: g.categoryIds.includes(categoryId)
-        ? g.categoryIds.filter((id) => id !== categoryId)
-        : [...g.categoryIds, categoryId],
-    }));
 
   const addStudents = (ids: number[]) => updateCurrent((g) => ({ ...g, studentIds: [...g.studentIds, ...ids] }));
 
@@ -112,11 +101,6 @@ export default function MemberGroupsUI({ clubId, clubName, initialGroups, catego
     setPasteConflicts((prev) => prev.filter((id) => !studentIds.includes(id)));
     setError("");
   };
-
-  // Sum of the goals of the categories this group earns hours in
-  const groupGoal = current
-    ? categories.filter((c) => current.categoryIds.includes(c.categoryId)).reduce((sum, c) => sum + c.goal, 0)
-    : 0;
 
   // Search the club's members by name, ID or email
   const q = query.trim().toLowerCase();
@@ -208,7 +192,7 @@ export default function MemberGroupsUI({ clubId, clubName, initialGroups, catego
       {/* Header */}
       <ClubSectionHeader
         title="Member Groups"
-        subtitle="Group members and choose which categories each group earns hours in."
+        subtitle="Group members so each event can be assigned to the right students."
         clubName={clubName}
         actions={
           <SaveButton size="sm" variant="secondary" icon="plus-circle" onClick={addGroup}>
@@ -221,8 +205,8 @@ export default function MemberGroupsUI({ clubId, clubName, initialGroups, catego
       <div className="club-note">
         <i className="bi bi-info-circle" aria-hidden="true" />
         <p>
-          Member groups are for clubs where different students have different requirements. If everyone in the club
-          has the same requirements, put everyone in one member group.
+          Events are assigned to member groups, and everyone in those groups is expected to attend. If every event is
+          for the whole club, put everyone in one member group.
         </p>
       </div>
 
@@ -230,7 +214,7 @@ export default function MemberGroupsUI({ clubId, clubName, initialGroups, catego
         {/* Group list */}
         <div className="club-groups-list" role="tablist" aria-label="Member groups">
           {groups.length === 0 ? (
-            <EmptyState size="sm" message="No groups yet. Add one to assign students and categories." />
+            <EmptyState size="sm" message="No groups yet. Add one to assign students." />
           ) : (
             groups.map((g) => (
               <button
@@ -243,7 +227,7 @@ export default function MemberGroupsUI({ clubId, clubName, initialGroups, catego
               >
                 <span className="club-groups-list-name">{g.groupName || "Untitled Group"}</span>
                 <span className="club-muted-line">
-                  {plural(g.studentIds.length, "Student")} · {plural(g.categoryIds.length, "Category", "Categories")}
+                  {plural(g.studentIds.length, "Student")}
                 </span>
               </button>
             ))
@@ -262,59 +246,6 @@ export default function MemberGroupsUI({ clubId, clubName, initialGroups, catego
                 className="club-groups-name"
               />
               <IconButton icon="trash" label="Delete Group" onClick={() => setPendingDelete(current)} />
-            </div>
-
-            {/* Categories */}
-            <div className="club-groups-block">
-              <span className="club-groups-label">Categories</span>
-              {categories.length === 0 ? (
-                <div className="club-groups-inline-note">
-                  <span className="club-muted-line">This club has no categories yet.</span>
-                  <SaveButton size="sm" variant="secondary" icon="tags" href={`/club/${clubId}/categories`}>
-                    Configure Categories
-                  </SaveButton>
-                </div>
-              ) : (
-                <div className="club-groups-categories">
-                  {categories.map((c) => {
-                    const on = current.categoryIds.includes(c.categoryId);
-                    return (
-                      <button
-                        key={c.categoryId}
-                        type="button"
-                        role="checkbox"
-                        aria-checked={on}
-                        className={`club-groups-category ${on ? "club-groups-category-on" : ""}`.trim()}
-                        onClick={() => toggleCategory(c.categoryId)}
-                      >
-                        <span className="club-groups-category-head">
-                          <span className="club-groups-category-name">{c.categoryName}</span>
-                          <i className={`bi bi-${on ? "check-circle-fill" : "circle"}`} aria-hidden="true" />
-                        </span>
-                        <span className="club-groups-category-goal">{formatHours(c.goal)} Goal</span>
-                        <span className="club-groups-category-tags">
-                          {c.needsEmailVerification && <span className="club-groups-tag">Email Verification</span>}
-                          {c.needsClubConfirmation && <span className="club-groups-tag">Club Confirmation</span>}
-                          {!c.needsEmailVerification && !c.needsClubConfirmation && (
-                            <span className="club-muted-line">No Extra Approval</span>
-                          )}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-              {categories.length > 0 && (
-                <p className="club-groups-total">
-                  {current.categoryIds.length === 0 ? (
-                    "Pick the categories this group earns hours in."
-                  ) : (
-                    <>
-                      Students in this group need to earn <strong>{formatHours(groupGoal)}</strong> in total.
-                    </>
-                  )}
-                </p>
-              )}
             </div>
 
             {/* Assigned count */}

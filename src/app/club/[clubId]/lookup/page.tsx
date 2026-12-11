@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import ClubLookupUI from "./ui";
 import { getClubLookup } from "@/actions/clubLookup";
+import { schoolToday } from "@/lib/schoolDate";
 
 export default function ClubLookupPage({ params }: PageProps<"/club/[clubId]/lookup">) {
   return (
@@ -20,5 +21,5 @@ async function ClubLookupLoader({ params }: { params: Promise<{ clubId: string }
   const lookup = await getClubLookup(clubId);
   if (!lookup) notFound();
 
-  return <ClubLookupUI lookup={lookup} />;
+  return <ClubLookupUI lookup={lookup} today={schoolToday()} />;
 }

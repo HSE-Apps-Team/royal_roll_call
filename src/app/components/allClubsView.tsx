@@ -56,7 +56,6 @@ export default function AllClubsView({ clubs, staff, admin = false }: AllClubsVi
           name: c.clubName,
           icon: CLUB_ICON,
           members: c.members,
-          categories: c.categories,
           staff: c.staff.map(toDirectoryStaff),
         }))}
         allStaff={staff.map(toDirectoryStaff)}

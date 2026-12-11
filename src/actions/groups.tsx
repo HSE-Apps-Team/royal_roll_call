@@ -1,13 +1,7 @@
 "use server";
 
 import { db } from "@/db";
-import {
-  categoryClubGroupAssignment,
-  categoryData,
-  clubMemberGroups,
-  studentClubGroupAssignment,
-  studentClubMembership,
-} from "@/db/schema";
+import { clubMemberGroups, studentClubGroupAssignment, studentClubMembership } from "@/db/schema";
 import { and, eq, inArray } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { checkCurrentStudents } from "@/lib/ssot";
@@ -16,7 +10,6 @@ export type MemberGroup = {
   /** Zero or negative for a group that is not saved yet. */
   groupId: number;
   groupName: string;
-  categoryIds: number[];
   studentIds: number[];
 };
 
@@ -32,16 +25,12 @@ const clubGroupIds = (clubId: number) =>
 //--------------------------------------------------------------------------------------//
 
 export const getMemberGroups = async (clubId: number): Promise<MemberGroup[]> => {
-  const [groups, categoryLinks, studentLinks] = await Promise.all([
+  const [groups, studentLinks] = await Promise.all([
     db
       .select()
       .from(clubMemberGroups)
       .where(eq(clubMemberGroups.clubId, clubId))
       .orderBy(clubMemberGroups.groupId),
-    db
-      .select({ groupId: categoryClubGroupAssignment.groupId, categoryId: categoryClubGroupAssignment.categoryId })
-      .from(categoryClubGroupAssignment)
-      .where(inArray(categoryClubGroupAssignment.groupId, clubGroupIds(clubId))),
     db
       .select({ groupId: studentClubGroupAssignment.groupId, studentId: studentClubGroupAssignment.studentId })
       .from(studentClubGroupAssignment)
@@ -51,7 +40,6 @@ export const getMemberGroups = async (clubId: number): Promise<MemberGroup[]> =>
   return groups.map((g) => ({
     groupId: g.groupId,
     groupName: g.groupName ?? "",
-    categoryIds: categoryLinks.filter((l) => l.groupId === g.groupId && l.categoryId !== null).map((l) => l.categoryId!),
     studentIds: studentLinks.filter((l) => l.groupId === g.groupId && l.studentId !== null).map((l) => l.studentId!),
   }));
 };
@@ -60,7 +48,7 @@ export const getMemberGroups = async (clubId: number): Promise<MemberGroup[]> =>
 //                                         Save                                         //
 //--------------------------------------------------------------------------------------//
 
-// Saves every group for a club in one go. Category and student links are rewritten
+// Saves every group for a club in one go. Student links are rewritten
 // from `groups`, so a student moved between groups ends up in exactly one.
 export const saveMemberGroups = async (
   clubId: number,
@@ -70,7 +58,6 @@ export const saveMemberGroups = async (
   const cleaned = groups.map((g) => ({
     ...g,
     groupName: g.groupName.trim().replace(/\s+/g, " "),
-    categoryIds: [...new Set(g.categoryIds)],
     studentIds: [...new Set(g.studentIds)],
   }));
 
@@ -83,10 +70,9 @@ export const saveMemberGroups = async (
     names.add(key);
   }
 
-  // Groups, categories and students must all belong to this club
-  const [ownedGroups, clubCategories, members, currentLinks] = await Promise.all([
+  // Groups and students must all belong to this club
+  const [ownedGroups, members, currentLinks] = await Promise.all([
     db.select({ groupId: clubMemberGroups.groupId }).from(clubMemberGroups).where(eq(clubMemberGroups.clubId, clubId)),
-    db.select({ categoryId: categoryData.categoryId }).from(categoryData).where(eq(categoryData.clubId, clubId)),
     db
       .select({ studentId: studentClubMembership.studentId })
       .from(studentClubMembership)
@@ -97,14 +83,10 @@ export const saveMemberGroups = async (
       .where(inArray(studentClubGroupAssignment.groupId, clubGroupIds(clubId))),
   ]);
   const ownedIds = new Set(ownedGroups.map((g) => g.groupId));
-  const categoryIds = new Set(clubCategories.map((c) => c.categoryId));
   const memberIds = new Set(members.map((m) => m.studentId));
 
   if (cleaned.some((g) => g.groupId > 0 && !ownedIds.has(g.groupId))) {
     return { success: false, error: "A group was removed by someone else. Reload the page and try again." };
-  }
-  if (cleaned.some((g) => g.categoryIds.some((id) => !categoryIds.has(id)))) {
-    return { success: false, error: "A category was removed by someone else. Reload the page and try again." };
   }
   const seen = new Set<number>();
   for (const g of cleaned) {
@@ -148,7 +130,6 @@ export const saveMemberGroups = async (
 
   // Rewrite every link for the club's groups, then drop deleted groups
   const queries: BatchItem<"pg">[] = [
-    db.delete(categoryClubGroupAssignment).where(inArray(categoryClubGroupAssignment.groupId, clubGroupIds(clubId))),
     db.delete(studentClubGroupAssignment).where(inArray(studentClubGroupAssignment.groupId, clubGroupIds(clubId))),
   ];
   if (toDelete.length > 0) {
@@ -166,8 +147,6 @@ export const saveMemberGroups = async (
         .where(and(eq(clubMemberGroups.clubId, clubId), eq(clubMemberGroups.groupId, g.groupId))),
     );
   }
-  const categoryLinks = saved.flatMap((g) => g.categoryIds.map((categoryId) => ({ groupId: g.groupId, categoryId })));
-  if (categoryLinks.length > 0) queries.push(db.insert(categoryClubGroupAssignment).values(categoryLinks));
   const studentLinks = saved.flatMap((g) => g.studentIds.map((studentId) => ({ groupId: g.groupId, studentId })));
   if (studentLinks.length > 0) queries.push(db.insert(studentClubGroupAssignment).values(studentLinks));
 

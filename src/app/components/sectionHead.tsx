@@ -5,14 +5,14 @@ type SectionHeadProps = {
   children?: React.ReactNode;
   /** Optional control shown right of the silver rule (button, switch, link). */
   action?: React.ReactNode;
-  /** "lg" is the large club-name heading used above a club's goal progress. */
+  /** "lg" is the large club-name heading. */
   size?: "md" | "lg";
   className?: string;
   style?: React.CSSProperties;
 };
 
 export default function SectionHead({
-  children = "Goal Progress",
+  children = "Section",
   action,
   size = "md",
   className = "",

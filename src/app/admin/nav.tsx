@@ -8,7 +8,6 @@ const ADMIN_ITEMS: SideNavItem[] = [
   { value: "home", label: "Home", icon: "house", href: "/admin" },
   { value: "clubs", label: "All Clubs", shortLabel: "Clubs", icon: "people", href: "/admin/clubs" },
   { value: "lookup", label: "Look Up Students", shortLabel: "Look Up", icon: "search", href: "/admin/lookup" },
-  { value: "reports", label: "Reports", icon: "file-earmark-bar-graph", href: "/admin/reports" },
 ];
 
 type AdminNavUIProps = {

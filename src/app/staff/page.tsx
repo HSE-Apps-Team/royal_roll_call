@@ -29,7 +29,7 @@ async function StaffHomeLoader() {
         clubs={clubs.map((c) => ({
           name: c.clubName,
           icon: CLUB_ICON,
-          total: c.totalHours,
+          total: c.members,
           href: `/club/${c.clubId}`,
         }))}
       />

@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import StudentNavUI from "./nav";
 import { getCurrentStudent } from "@/actions/student";
-import { getMyPendingRequestCount } from "@/actions/hours";
 import { getMyEventsTodayCount } from "@/actions/events";
 import "../css/shell.css";
 
@@ -24,16 +23,11 @@ export default function StudentLayout({ children }: LayoutProps<"/student">) {
 async function StudentNavLoader() {
   // TODO: reading the session makes this request-time once auth is added
   await connection();
-  const [student, pendingRequests, eventsToday] = await Promise.all([
-    getCurrentStudent(),
-    getMyPendingRequestCount(),
-    getMyEventsTodayCount(),
-  ]);
+  const [student, eventsToday] = await Promise.all([getCurrentStudent(), getMyEventsTodayCount()]);
 
   return (
     <StudentNavUI
       user={student ? { fName: student.fName, lName: student.lName, role: "Student" } : null}
-      pendingRequests={pendingRequests}
       eventsToday={eventsToday}
     />
   );

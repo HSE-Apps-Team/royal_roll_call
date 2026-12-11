@@ -9,13 +9,11 @@ import { CURRENT_CLUB_ROLE as ROLE, type ClubSection } from "@/lib/canSee";
 const BACK_HREF = "/staff";
 
 type ClubPanelNavUIProps = {
-  /** Shown on Hour Requests; no badge at zero. */
-  pendingRequests: number;
   /** Shown on Events: events happening today; no badge at zero. */
   eventsToday: number;
 };
 
-export default function ClubPanelNavUI({ pendingRequests, eventsToday }: ClubPanelNavUIProps) {
+export default function ClubPanelNavUI({ eventsToday }: ClubPanelNavUIProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { clubId } = useParams<{ clubId: string }>();
@@ -24,10 +22,7 @@ export default function ClubPanelNavUI({ pendingRequests, eventsToday }: ClubPan
   const section = (pathname.split("/")[3] || "overview") as ClubSection;
   // Overview is the panel's own page, /club/12
   const goTo = (value: string) => router.push(value === "overview" ? `/club/${clubId}` : `/club/${clubId}/${value}`);
-  const badges = {
-    ...(pendingRequests > 0 ? { requests: pendingRequests } : {}),
-    ...(eventsToday > 0 ? { events: eventsToday } : {}),
-  };
+  const badges = eventsToday > 0 ? { events: eventsToday } : {};
 
   return (
     <>

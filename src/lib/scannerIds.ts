@@ -22,7 +22,7 @@ export function idsMatch(idA: string, idB: string): boolean {
   return stripLeadingZeros(idA) === stripLeadingZeros(idB);
 }
 
-// HSE cards encode the 6 digit school ID. Outreach stores student IDs as integers (hse-ssot keeps
+// HSE cards encode the 6 digit school ID. Roll Call stores student IDs as integers (hse-ssot keeps
 // them as 6 digit text, see src/lib/ssot.ts), so a scan only names a student when it is all digits. Leading zeros are dropped the
 // same way idsMatch drops them. Returns null for anything that cannot be a student ID.
 export function scannedStudentId(rawId: unknown): number | null {

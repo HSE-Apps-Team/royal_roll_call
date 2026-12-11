@@ -6,13 +6,13 @@ import ClubCard from "./clubCard";
 import SaveButton from "./saveButton";
 import EmptyState from "./emptyState";
 import "./clubPanelTiles.css";
-import { formatHours } from "@/lib/formatHours";
+import { plural } from "@/lib/plural";
 
 export type PanelClub = {
   name: string;
   /** Bootstrap Icons name without the `bi-` prefix. */
   icon: string;
-  /** Total approved club hours. Numbers show as "1,540 hrs"; omit to hide the card body. */
+  /** Active members. Numbers show as "64 Members"; omit to hide the card body. */
   total?: number | string;
   /** Link for this club's panel button. Takes the place of `panelHref`. */
   href?: string;
@@ -35,14 +35,14 @@ type ClubPanelTilesProps = {
 };
 
 const DEFAULT_CLUBS: PanelClub[] = [
-  { name: "National Honor Society", icon: "award", total: 1540 },
-  { name: "Student Council", icon: "megaphone", total: 820 },
+  { name: "National Honor Society", icon: "award", total: 120 },
+  { name: "Student Council", icon: "megaphone", total: 86 },
 ];
 
 export default function ClubPanelTiles({
   clubs = DEFAULT_CLUBS,
   title = "Your Clubs",
-  totalLabel = "Total Club Hours",
+  totalLabel = "Active Members",
   buttonLabel = "Club Executive Panel",
   onOpenPanel,
   panelHref,
@@ -81,7 +81,7 @@ export default function ClubPanelTiles({
                 <div className="club-panel-tiles-total">
                   <span className="club-panel-tiles-label">{totalLabel}</span>
                   <span className="club-panel-tiles-value">
-                    {typeof c.total === "number" ? formatHours(c.total) : c.total}
+                    {typeof c.total === "number" ? plural(c.total, "Member") : c.total}
                   </span>
                 </div>
               )}

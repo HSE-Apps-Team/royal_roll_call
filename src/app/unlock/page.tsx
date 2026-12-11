@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { GATE_COOKIE, gatePassword, gateToken } from "@/lib/siteGate";
 
-export const metadata = { title: "Royals Outreach", robots: { index: false, follow: false } };
+export const metadata = { title: "Royal Roll Call", robots: { index: false, follow: false } };
 
 // Only allow redirecting back to a path on this site.
 function safeNext(value: FormDataEntryValue | string | undefined | null): string {
@@ -54,7 +54,7 @@ export default function UnlockPage({ searchParams }: { searchParams: Promise<{ n
   return (
     <main className="d-flex align-items-center justify-content-center min-vh-100 p-3">
       <div className="card p-4 shadow-sm" style={{ width: "100%", maxWidth: 360 }}>
-        <h1 className="h5 mb-1">Royals Outreach</h1>
+        <h1 className="h5 mb-1">Royal Roll Call</h1>
         <p className="text-muted small mb-3">This site isn&apos;t public yet.</p>
         <Suspense>
           <UnlockForm searchParams={searchParams} />

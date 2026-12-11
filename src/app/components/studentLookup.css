@@ -65,19 +65,9 @@
   gap: var(--space-4);
 }
 
-.student-lookup-stats-three {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
 @media (max-width: 768px) {
   .student-lookup-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 480px) {
-  .student-lookup-stats-three {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -85,53 +75,4 @@
 .student-lookup-list {
   display: flex;
   flex-direction: column;
-}
-
-@media (max-width: 768px) {
-  .student-lookup-edit {
-    min-width: 44px;
-    min-height: 44px;
-  }
-}
-
-/* Goal progress */
-.student-lookup-goals {
-  display: flex;
-  flex-direction: column;
-  gap: 26px;
-}
-
-.student-lookup-goal {
-  display: grid;
-  grid-template-columns: 130px minmax(0, 1fr);
-  gap: 28px;
-  align-items: center;
-  padding: 0 var(--space-1);
-}
-
-@media (max-width: 600px) {
-  .student-lookup-goal {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-4);
-  }
-}
-
-.student-lookup-goal-ring {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.student-lookup-goal-name {
-  font-weight: var(--fw-bold);
-  font-size: 13px;
-  color: var(--primaryBlue);
-  text-align: center;
-}
-
-.student-lookup-bars {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
 }

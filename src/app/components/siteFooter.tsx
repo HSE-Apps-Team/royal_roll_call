@@ -11,7 +11,7 @@ type SiteFooterProps = {
 };
 
 export default function SiteFooter({
-  text = "Royals Outreach · Hamilton Southeastern High School · Fishers, IN",
+  text = "Royal Roll Call · Hamilton Southeastern High School · Fishers, IN",
   linkLabel,
   linkHref = "/login",
   className = "",

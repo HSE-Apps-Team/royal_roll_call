@@ -1,29 +1,47 @@
 import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
+import type { NextFetchEvent, NextRequest } from "next/server";
+import { auth } from "@/auth";
 import { GATE_COOKIE, gatePassword, gateToken } from "@/lib/siteGate";
 
-export async function proxy(request: NextRequest) {
-  const password = gatePassword();
-  if (!password) return NextResponse.next();
+// 1. Pre-launch site gate (SITE_PASSWORD): every page needs the password first.
+// 2. Coarse sign-in check: the app's areas need a session, otherwise back to the sign-in page.
+//    This only checks "signed in at all". Which areas and clubs someone may use is checked in
+//    each page and server action (src/lib/auth/guards.ts), since Server Functions can be called
+//    without going through a page.
 
+const APP_AREAS = ["/staff", "/admin", "/student", "/club"];
+
+const signInCheck = auth((request) => {
   const { pathname, search } = request.nextUrl;
-  const unlocked = request.cookies.get(GATE_COOKIE)?.value === (await gateToken(password));
+  const inAppArea = APP_AREAS.some((area) => pathname === area || pathname.startsWith(`${area}/`));
+  if (inAppArea && !request.auth?.user) {
+    const url = new URL("/", request.url);
+    url.searchParams.set("next", pathname + search);
+    return NextResponse.redirect(url);
+  }
+  return NextResponse.next();
+});
 
-  if (unlocked || pathname === "/unlock") {
-    const response = NextResponse.next();
-    response.headers.set("X-Robots-Tag", "noindex, nofollow");
-    return response;
+export async function proxy(request: NextRequest, event: NextFetchEvent) {
+  const password = gatePassword();
+  if (password) {
+    const { pathname, search } = request.nextUrl;
+    const unlocked = request.cookies.get(GATE_COOKIE)?.value === (await gateToken(password));
+    // Invite and reset links from email hit the gate too, and come back to the link after
+    if (!unlocked && pathname !== "/unlock") {
+      const url = new URL("/unlock", request.url);
+      url.searchParams.set("next", pathname + search);
+      return NextResponse.redirect(url);
+    }
   }
 
-  const url = new URL("/unlock", request.url);
-  url.searchParams.set("next", pathname + search);
-  return NextResponse.redirect(url);
+  const response = (await signInCheck(request, event as never)) ?? NextResponse.next();
+  if (password) response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return response;
 }
 
 export const config = {
-  // Everything except Next.js build assets, the icons and progress rings (shown in emails), the
-  // coordinator page (opened from email and protected by its signed link), the Verify page (public,
-  // so colleges and employers can check a portfolio while the site gate is on) and the cron
-  // routes (CRON_SECRET).
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|coordinator|verify|api/cron|api/email).*)"],
+  // Everything except Next.js build assets, the icons, and the Auth.js endpoints (the Microsoft
+  // callback comes from a redirect, and the browser that started sign-in already passed the gate).
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|api/auth).*)"],
 };

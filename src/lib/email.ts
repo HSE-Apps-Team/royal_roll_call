@@ -3,16 +3,18 @@ import { createHash } from "node:crypto";
 // Sends email through Resend (https://resend.com/docs/api-reference/emails).
 //
 // Environment:
+//   EMAIL_SENDING      "on" to send at all. Anything else: nothing is sent (staffEmails.ts logs the
+//                      email, with its link, to the server console instead).
 //   RESEND_API_KEY     required to send anything
-//   EMAIL_FROM         sender, default "Royals Outreach <info@royalsoutreach.com>"
-//   EMAIL_FROM_UPDATES sender of student emails, default "Royals Outreach <updates@royalsoutreach.com>"
+//   EMAIL_FROM         sender, default "Royal Roll Call <info@royalsoutreach.com>"
+//   EMAIL_FROM_UPDATES sender of student emails, default "Royal Roll Call <updates@royalsoutreach.com>"
 //   EMAIL_REPLY_TO     optional address replies go to when an email does not set its own
 //   EMAIL_LIVE         "true" once the site launches. Until then, production sends every email to
 //                      a test inbox instead of the real person (see PRELAUNCH_INBOXES below).
 //   EMAIL_REDIRECT_TO  outside production, every email goes here instead of the real person.
 //                      Without it, development never sends (dry run only), so a local run
-//                      can never email real students or coordinators.
-//   APP_URL            site address used in links, e.g. "https://royalsoutreach.com"
+//                      can never email real people.
+//   APP_URL            site address used in links, e.g. "https://royalrollcall.hseapps.org"
 
 export type OutgoingEmail = {
   to: string;
@@ -30,8 +32,8 @@ export type SendResult = { sent: number } | { sent: 0; error: string };
 const RESEND_URL = "https://api.resend.com/emails";
 const RESEND_BATCH_URL = "https://api.resend.com/emails/batch";
 const BATCH_LIMIT = 100;
-const DEFAULT_FROM = "Royals Outreach <info@royalsoutreach.com>";
-const UPDATES_FROM = "Royals Outreach <updates@royalsoutreach.com>";
+const DEFAULT_FROM = "Royal Roll Call <info@royalsoutreach.com>";
+const UPDATES_FROM = "Royal Roll Call <updates@royalsoutreach.com>";
 // Resend takes up to 50 reply-to addresses.
 const MAX_REPLY_TO = 50;
 
@@ -61,6 +63,8 @@ export function appUrl(): string {
 
 /** Why sending is off right now, or null when emails will go out. */
 export function emailDisabledReason(): string | null {
+  // Master switch: nothing is sent until the Royal Roll Call sending domain is set up in Resend
+  if (process.env.EMAIL_SENDING !== "on") return "Email sending is off (EMAIL_SENDING is not \"on\").";
   if (!process.env.RESEND_API_KEY) return "RESEND_API_KEY is not set.";
   if (!isProduction() && !process.env.EMAIL_REDIRECT_TO) {
     return "Development only sends when EMAIL_REDIRECT_TO is set.";

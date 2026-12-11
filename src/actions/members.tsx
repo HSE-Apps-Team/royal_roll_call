@@ -2,22 +2,15 @@
 
 import { db } from "@/db";
 import {
-  additionalHours,
-  categoryData,
   clubEventAttendance,
   clubEvents,
   clubMemberGroups,
-  loggedHours,
-  registrations,
-  signUps,
   studentClubGroupAssignment,
   studentClubMembership,
   studentRoleAssignment,
 } from "@/db/schema";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { refresh } from "next/cache";
-import { after } from "next/server";
-import { emailAddedToClub } from "@/lib/studentEmails";
 import { CURRENT_CLUB_ROLE, type ClubRole } from "@/lib/canSee";
 import { CURRENT_ADMIN_EMAIL } from "@/lib/currentAdmin";
 import { CURRENT_STAFF_EMAIL } from "@/lib/currentStaff";
@@ -195,17 +188,6 @@ const clean = (value: unknown) => String(value ?? "").trim().replace(/\s+/g, " "
 const clubGroupIds = (clubId: number) =>
   db.select({ groupId: clubMemberGroups.groupId }).from(clubMemberGroups).where(eq(clubMemberGroups.clubId, clubId));
 
-const clubSignUpIds = (clubId: number) =>
-  db
-    .select({ signUpId: signUps.signUpId })
-    .from(signUps)
-    .where(
-      inArray(
-        signUps.categoryId,
-        db.select({ categoryId: categoryData.categoryId }).from(categoryData).where(eq(categoryData.clubId, clubId)),
-      ),
-    );
-
 // One message for students who left school or are not on the student list, e.g.
 // "Students 304512, 304530 left school or aren't on the student list, so they can't be put in a group."
 const notCurrentMessage = (ids: number[], action: string) =>
@@ -241,8 +223,6 @@ const addMemberships = async (clubId: number, studentIds: number[]): Promise<Add
     await db.insert(studentClubMembership).values(
       newMembers.map((studentId) => ({ clubId, studentId, membership_status: true, is_exec: false })),
     );
-    // A welcome email to each new member (reactivated ones get theirs from reactivateMemberships)
-    after(() => emailAddedToClub(clubId, newMembers));
   }
   if (inactiveMembers.length > 0) {
     await reactivateMemberships(clubId, inactiveMembers);
@@ -250,10 +230,10 @@ const addMemberships = async (clubId: number, studentIds: number[]): Promise<Add
   return result;
 };
 
-// Makes club memberships active again and emails each student like a new member. Callers check
+// Makes club memberships active again. Callers check
 // that the students are still at the school first.
 const reactivateMemberships = async (clubId: number, ids: number[]) => {
-  const changed = await db
+  await db
     .update(studentClubMembership)
     .set({ membership_status: true })
     .where(
@@ -262,11 +242,7 @@ const reactivateMemberships = async (clubId: number, ids: number[]) => {
         inArray(studentClubMembership.studentId, ids),
         sql`coalesce(${studentClubMembership.membership_status}, true) <> true`,
       ),
-    )
-    .returning({ studentId: studentClubMembership.studentId });
-
-  const reactivated = changed.flatMap((m) => (m.studentId === null ? [] : [m.studentId]));
-  if (reactivated.length > 0) after(() => emailAddedToClub(clubId, reactivated));
+    );
 };
 
 // A typed student ID: up to 6 digits, leading zeros allowed. NaN when it cannot be an ID.
@@ -280,7 +256,7 @@ const parseStudentId = (value: unknown): number => {
 //                                         Read                                         //
 //--------------------------------------------------------------------------------------//
 
-// Memberships come from Outreach and names from the student list. Members who left school stay
+// Memberships come from Roll Call and names from the student list. Members who left school stay
 // listed (flagged leftSchool); members missing from the list read "Unknown Student".
 export const getClubMembers = async (clubId: number): Promise<ClubMember[]> => {
   const [memberships, groups] = await Promise.all([
@@ -690,7 +666,7 @@ export const assignMembersToGroup = async (
 //--------------------------------------------------------------------------------------//
 
 // Removes the membership and everything the students have in this club: group, roles,
-// logged and additional hours, opportunity sign ups and event attendance. The student record stays.
+// and event attendance. The student record stays.
 export const removeMembersAndHistory = async (clubId: number, studentIds: number[]) => {
   const ids = toIds(studentIds);
   if (ids.length === 0) return { success: true, count: 0 };
@@ -708,11 +684,6 @@ export const removeMembersAndHistory = async (clubId: number, studentIds: number
       .delete(studentRoleAssignment)
       .where(and(eq(studentRoleAssignment.clubId, clubId), inArray(studentRoleAssignment.studentId, ids))),
     db
-      .delete(registrations)
-      .where(and(inArray(registrations.studentId, ids), inArray(registrations.signUpId, clubSignUpIds(clubId)))),
-    db.delete(loggedHours).where(and(eq(loggedHours.clubId, clubId), inArray(loggedHours.studentId, ids))),
-    db.delete(additionalHours).where(and(eq(additionalHours.clubId, clubId), inArray(additionalHours.studentId, ids))),
-    db
       .delete(clubEventAttendance)
       .where(
         and(
@@ -728,7 +699,6 @@ export const removeMembersAndHistory = async (clubId: number, studentIds: number
       .where(and(eq(studentClubMembership.clubId, clubId), inArray(studentClubMembership.studentId, ids))),
   ]);
 
-  // Deleted requests can change the Hour Requests badge in the side nav
   refresh();
   return { success: true, count: ids.length };
 };

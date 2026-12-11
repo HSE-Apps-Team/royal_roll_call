@@ -6,15 +6,15 @@ import { STUDENT_EMAIL_DOMAIN, isStudentEmail } from "@/lib/studentEmail";
 import { toTitleCase } from "@/lib/toTitleCase";
 
 // Students and school admins come from hse-ssot, the shared HSE database that the Admin App
-// owns. This is the only module the rest of Outreach should use to read or write them.
+// owns. This is the only module the rest of Roll Call should use to read or write them.
 //
-// Outreach keeps student IDs as integers everywhere (its own student_id columns included), while
+// Roll Call keeps student IDs as integers everywhere (its own student_id columns included), while
 // hse-ssot stores them as 6 digit text with leading zeros. Every function here takes and returns
 // integer IDs and converts at the boundary with toSsotId / fromSsotId. hse-ssot's grad_year is
-// called gradClass here, like the rest of Outreach.
+// called gradClass here, like the rest of Roll Call.
 //
 // Students are never deleted, only made inactive (graduated or left), so lookups by ID include
-// inactive students unless a function says otherwise. Outreach never edits names, emails or grad
+// inactive students unless a function says otherwise. Roll Call never edits names, emails or grad
 // years; it can only add a student the roster missed or reactivate one, and each of those also
 // writes a student_changes row for the Admin App's review queue.
 
@@ -80,10 +80,10 @@ const ID_CHUNK_SIZE = 5000;
 // True for a number that can be a school student ID (6 digits once padded with zeros).
 export const isValidStudentId = (id: number): boolean => Number.isInteger(id) && id >= 0 && id <= 999_999;
 
-// Outreach's integer ID -> hse-ssot's 6 digit text, e.g. 12345 -> "012345".
+// Roll Call's integer ID -> hse-ssot's 6 digit text, e.g. 12345 -> "012345".
 export const toSsotId = (id: number): string => String(id).padStart(6, "0");
 
-// hse-ssot's 6 digit text -> Outreach's integer ID, e.g. "012345" -> 12345.
+// hse-ssot's 6 digit text -> Roll Call's integer ID, e.g. "012345" -> 12345.
 export const fromSsotId = (id: string): number => Number(id);
 
 // The grad years a new student may have, the same range the Admin App allows.
@@ -118,7 +118,7 @@ const toStudent = (row: StudentRow): Student => ({
   source:    row.source === "manual" ? "manual" : "roster",
 });
 
-// Unique hse-ssot IDs for a list of Outreach IDs. IDs that cannot be student IDs are dropped,
+// Unique hse-ssot IDs for a list of Roll Call IDs. IDs that cannot be student IDs are dropped,
 // since they can never match a row.
 const toSsotIds = (ids: number[]): string[] => [...new Set(ids.filter(isValidStudentId))].map(toSsotId);
 
@@ -143,7 +143,7 @@ const clean = (value: unknown) => String(value ?? "").trim().replace(/\s+/g, " "
 // Escapes LIKE wildcards so a search for "50%" matches the text "50%".
 const likeContains = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
-// Each student's active flag, keyed by Outreach ID. IDs not in hse-ssot are missing from the map.
+// Each student's active flag, keyed by Roll Call ID. IDs not in hse-ssot are missing from the map.
 const getActiveFlags = async (ids: number[]): Promise<Map<number, boolean>> => {
   const rows = await inChunks(toSsotIds(ids), (chunk) =>
     ssotDb
@@ -188,7 +188,7 @@ const emailTaken = (email: string, existing?: Student): AddStudentResult => ({
 //                                         Read                                         //
 //--------------------------------------------------------------------------------------//
 
-// Students by Outreach ID, inactive ones included. IDs not in hse-ssot are left out of the map.
+// Students by Roll Call ID, inactive ones included. IDs not in hse-ssot are left out of the map.
 export const getStudentsByIds = async (ids: number[]): Promise<Map<number, Student>> => {
   const rows = await inChunks(toSsotIds(ids), (chunk) =>
     ssotDb.select(studentColumns).from(studentData).where(inArray(studentData.studentId, chunk)),
@@ -196,7 +196,7 @@ export const getStudentsByIds = async (ids: number[]): Promise<Map<number, Stude
   return new Map(rows.map((row) => [fromSsotId(row.studentId), toStudent(row)]));
 };
 
-// One student by Outreach ID, active or not. Null when hse-ssot has no such student.
+// One student by Roll Call ID, active or not. Null when hse-ssot has no such student.
 export const getStudent = async (id: number): Promise<Student | null> => {
   if (!isValidStudentId(id)) return null;
 
@@ -390,7 +390,7 @@ export const findNearMatches = async (input: { studentId?: number; fName?: strin
   return rows.map(toStudent);
 };
 
-// A school admin by email (case-insensitive), or null. Outreach's admins are hse-ssot's
+// A school admin by email (case-insensitive), or null. Roll Call's admins are hse-ssot's
 // school_admin_data rows only.
 export const findSchoolAdminByEmail = async (email: string): Promise<SchoolAdmin | null> => {
   const wanted = String(email ?? "").trim().toLowerCase();

@@ -13,7 +13,7 @@ export type CurrentAdmin = {
 //                                         Read                                         //
 //--------------------------------------------------------------------------------------//
 
-// Outreach's admins are the school admins in hse-ssot (school_admin_data)
+// Roll Call's admins are the school admins in hse-ssot (school_admin_data)
 export const getCurrentAdmin = async (): Promise<CurrentAdmin | null> => {
   const admin = await findSchoolAdminByEmail(CURRENT_ADMIN_EMAIL);
   if (!admin) return null;

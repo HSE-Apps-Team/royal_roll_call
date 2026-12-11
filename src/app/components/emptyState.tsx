@@ -20,7 +20,7 @@ type EmptyStateProps = {
 };
 
 export default function EmptyState({
-  message = "No requests match your filters.",
+  message = "Nothing matches your filters.",
   title,
   icon,
   action,

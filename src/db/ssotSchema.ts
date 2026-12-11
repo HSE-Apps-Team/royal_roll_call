@@ -6,12 +6,12 @@ import { sql } from "drizzle-orm";
 // ============================================================
 
 // These tables live in the separate hse-ssot Neon project, which is owned and migrated by
-// the HSE Admin App (src/lib/ssot/schema.js there). This file only mirrors them so Outreach
-// gets typed queries through ssotDb (src/db/ssot.ts). Outreach must NEVER push or migrate
+// the HSE Admin App (src/lib/ssot/schema.js there). This file only mirrors them so Roll Call
+// gets typed queries through ssotDb (src/db/ssot.ts). Roll Call must NEVER push or migrate
 // this schema: it is left out of drizzle.config.ts on purpose, and the royals_outreach role
 // could not change the tables anyway. When the Admin App changes a table, copy it here.
 //
-// Outreach code reads and writes students through src/lib/ssot.ts, not these tables directly.
+// Roll Call code reads and writes students through src/lib/ssot.ts, not these tables directly.
 
 // ---------------- roster_uploads ----------------
 // One row per roster file applied in the Admin App.
@@ -74,8 +74,8 @@ export const studentChanges = pgTable("student_changes", {
 ]);
 
 // ---------------- school_admin_data ----------------
-// School administrators, who are Outreach's admins. admin_id is entered by hand in the Admin App.
-// (other_app_admin is not mirrored: Outreach has no access to it.)
+// School administrators, who are Roll Call's admins. admin_id is entered by hand in the Admin App.
+// (other_app_admin is not mirrored: Roll Call has no access to it.)
 export const schoolAdminData = pgTable("school_admin_data", {
   adminId: text("admin_id").primaryKey(),
   email:   text("email").notNull(), // lowercase, ends in @hse.k12.in.us

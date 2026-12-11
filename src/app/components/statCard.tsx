@@ -4,9 +4,9 @@ import "../css/components.css";
 
 type StatCardProps = {
   label?: React.ReactNode;
-  /** Main number, with its unit when it stands alone ("6 hrs"). */
+  /** Main number, with its unit when it stands alone ("6 events"). */
   value?: React.ReactNode;
-  /** Optional goal shown after the value as " / 25 hrs". */
+  /** Optional total shown after the value as " / 10". */
   of?: React.ReactNode;
   /** Bootstrap Icons name without the "bi-" prefix, e.g. "clock". */
   icon?: string;
@@ -16,8 +16,8 @@ type StatCardProps = {
 };
 
 export default function StatCard({
-  label = "Approved",
-  value = "6 hrs",
+  label = "Attended",
+  value = "6",
   of,
   icon,
   tone = "tint",

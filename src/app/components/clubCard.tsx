@@ -23,7 +23,7 @@ type ClubCardProps = {
   checkable?: boolean;
   /** Tile: click handler. Without it the tile is a static, non-interactive block. */
   onClick?: () => void;
-  /** Tile: locked (e.g. every club is included in a full portfolio). */
+  /** Tile: locked, not clickable. */
   disabled?: boolean;
   className?: string;
 };

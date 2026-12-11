@@ -131,6 +131,17 @@ export type MyEvent = {
   attendance: EventAttendance | null;
 };
 
+/** One event on a student's Look Up Students page. */
+export type StudentEventRecord = {
+  eventId: number;
+  clubName: string;
+  name: string;
+  /** ISO date, e.g. "2026-11-25". */
+  date: string;
+  /** Null when the student has not been marked (an upcoming event, or one never marked). */
+  status: AttendanceStatus | null;
+};
+
 export type EventResult = { success: true } | { success: false; error: string };
 
 export type SaveEventResult = { success: true; eventId: number } | { success: false; error: string };
@@ -385,6 +396,51 @@ const cleanEventInput = (input: ClubEventInput) => {
 //                                         Read                                         //
 //--------------------------------------------------------------------------------------//
 
+// Each student's events in the club, keyed by student ID: the events their group is assigned to
+// now, plus any event they were marked at. Soonest first. For the club's Look Up Students.
+export const getClubAttendanceByStudent = async (
+  clubId: number,
+): Promise<Record<number, StudentEventRecord[]>> => {
+  const events = await db
+    .select({ event: clubEvents, clubName: clubData.clubName })
+    .from(clubEvents)
+    .innerJoin(clubData, eq(clubData.clubId, clubEvents.clubId))
+    .where(eq(clubEvents.clubId, clubId))
+    .orderBy(asc(clubEvents.date), asc(clubEvents.eventId));
+  if (events.length === 0) return {};
+
+  const eventIds = events.map((e) => e.event.eventId);
+  const [assignedFor, rows] = await Promise.all([
+    assignedStudents(clubId, eventIds),
+    db
+      .select({
+        eventId: clubEventAttendance.eventId,
+        studentId: clubEventAttendance.studentId,
+        status: clubEventAttendance.status,
+      })
+      .from(clubEventAttendance)
+      .where(inArray(clubEventAttendance.eventId, eventIds)),
+  ]);
+  const rowsByEvent = groupBy(rows, (r) => r.eventId);
+
+  const byStudent: Record<number, StudentEventRecord[]> = {};
+  for (const { event, clubName } of events) {
+    const marked = rowsByEvent.get(event.eventId) ?? [];
+    const statusOf = new Map(marked.map((r) => [r.studentId, r.status as AttendanceStatus]));
+    const students = new Set([...assignedFor(event.eventId), ...marked.map((r) => r.studentId)]);
+    for (const studentId of students) {
+      (byStudent[studentId] ??= []).push({
+        eventId: event.eventId,
+        clubName: clubName ?? "",
+        name: event.name,
+        date: event.date,
+        status: statusOf.get(studentId) ?? null,
+      });
+    }
+  }
+  return byStudent;
+};
+
 // Every event in the club with its times, groups and attendance counts. The page splits them
 // into Upcoming (today and later) and Past.
 export const getClubEvents = async (clubId: number): Promise<ClubEventSummary[]> => {
@@ -555,6 +611,10 @@ export const lookupCheckIn = async (
 // The signed-in student's events: those assigned to their groups in clubs they are active in,
 // plus any event they were marked at (walk ins). The page splits them into Upcoming and Past.
 export const getMyEvents = async (): Promise<MyEvent[]> => getEventsFor(CURRENT_STUDENT_ID);
+
+// Any student's events, for Look Up Students (staff, admins and club execs).
+// TODO: check the session is staff, admin or an exec once auth is added
+export const getStudentEvents = async (studentId: number): Promise<MyEvent[]> => getEventsFor(studentId);
 
 const getEventsFor = async (studentId: number): Promise<MyEvent[]> => {
   const [myGroups, myRows] = await Promise.all([

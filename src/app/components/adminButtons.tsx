@@ -29,7 +29,7 @@ const VARIANT_CLASSES: Record<AdminButtonsVariant, string> = {
 };
 
 export default function AdminButtons({
-  children = "Log Hours",
+  children = "Open",
   link = "#",
   icon,
   variant = "primary",

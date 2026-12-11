@@ -19,7 +19,7 @@ type ConfirmDialogProps = {
 
 export default function ConfirmDialog({
   title = "Delete Club",
-  message = "Delete Key Club? Its categories, member groups and opportunities will be removed. Logged hours stay on student records.",
+  message = "Delete Key Club? It disappears from every list, and its attendance history stays on student records.",
   confirmLabel = "Delete Club",
   cancelLabel = "Cancel",
   tone = "danger",

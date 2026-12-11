@@ -25,8 +25,8 @@ type ChoiceCardsProps = {
 };
 
 const DEFAULT_OPTIONS: ChoiceCardOption[] = [
-  { value: "categories", icon: "tags", title: "Categories", description: "Each category has its own goal and rules." },
-  { value: "general", icon: "clock", title: "General Hours Only", description: "One goal for the club. No categories." },
+  { value: "deactivate", icon: "person-dash", title: "Deactivate", description: "Keeps their club history." },
+  { value: "delete", icon: "trash", title: "Remove", description: "Deletes their club history." },
 ];
 
 export default function ChoiceCards({

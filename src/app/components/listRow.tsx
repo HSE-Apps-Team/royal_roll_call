@@ -17,7 +17,7 @@ type ListRowProps = {
   titleSize?: "md" | "lg";
   /** Left slot: date block, icon tile, chevron, avatar. */
   leading?: React.ReactNode;
-  /** Bold right-aligned value before the trailing slot ("3 hrs", "60%"). */
+  /** Bold right-aligned value before the trailing slot ("12 Members", "60%"). */
   meta?: React.ReactNode;
   /** Right slot: badges, buttons, icon buttons, switches. */
   trailing?: React.ReactNode;
@@ -140,12 +140,12 @@ type ListRowDateProps = {
   day?: string | number;
   /** Optional third line ("+2 More"). */
   note?: React.ReactNode;
-  /** "solid" is the white-on-blue tile (Home); "plain" is blue text (Opportunities); "accent" has a red month (club panel). */
+  /** "solid" is the white-on-blue tile (Home); "plain" is blue text; "accent" has a red month (club panel). */
   variant?: "solid" | "plain" | "accent";
   className?: string;
 };
 
-/** Date block for the `leading` slot of event and opportunity rows. */
+/** Date block for the `leading` slot of event rows. */
 export function ListRowDate({
   month = "OCT",
   day = "10",

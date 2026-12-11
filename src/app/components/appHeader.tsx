@@ -4,7 +4,7 @@ import Image from "next/image";
 import LogoButton from "./logoButton";
 import LoginButton from "./loginButton";
 import MobileNav from "./MobileNav";
-import royalsOutreachLogo from "../assets/logo.png";
+import royalRollCallLogo from "../assets/logo.png";
 import "../css/shell.css";
 
 export type AppHeaderLink = {
@@ -22,7 +22,7 @@ type AppHeaderProps = {
   /** Right-side slot; defaults to the Sign In button. Pass null to hide it. */
   action?: React.ReactNode;
   /**
-   * white: logo only on a white bar. blue: HSE blue bar with the round logo, "Royals Outreach",
+   * white: logo only on a white bar. blue: HSE blue bar with the round logo, "Royal Roll Call",
    * a red and white stripe under it, and the MobileNav drawer on phones (homepage).
    */
   variant?: AppHeaderVariant;
@@ -51,8 +51,8 @@ export default function AppHeader({
         <div className="app-header-inner">
           {blue ? (
             <Link href={logoHref} className="app-header-brand">
-              <Image src={royalsOutreachLogo} alt="" width={50} height={50} className="app-header-brand-logo" />
-              Royals Outreach
+              <Image src={royalRollCallLogo} alt="" width={50} height={50} className="app-header-brand-logo" />
+              Royal Roll Call
             </Link>
           ) : (
             <LogoButton href={logoHref} />

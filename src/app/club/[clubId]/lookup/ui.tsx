@@ -7,9 +7,11 @@ import type { ClubLookup } from "@/actions/clubLookup";
 
 type ClubLookupUIProps = {
   lookup: ClubLookup;
+  /** The school's date, ISO ("2026-11-25"). */
+  today: string;
 };
 
-export default function ClubLookupUI({ lookup }: ClubLookupUIProps) {
+export default function ClubLookupUI({ lookup, today }: ClubLookupUIProps) {
   const { clubName, students } = lookup;
 
   // StudentLookup scopes to one club by name, so each student carries just this club
@@ -20,31 +22,36 @@ export default function ClubLookupUI({ lookup }: ClubLookupUIProps) {
     email: s.email,
     gradYear: s.gradClass,
     studentId: String(s.studentId),
+    leftSchool: s.leftSchool,
     clubs: [
       {
         name: clubName,
-        goal: s.categories.reduce((total, c) => total + c.goal, 0),
+        exec: s.isExec,
         group: s.groupName ?? undefined,
-        categories: s.categories.map((c) => ({ name: c.name, goal: c.goal, value: c.value })),
-        added: s.added,
         inactive: !s.isActive,
       },
     ],
-    logs: s.logs,
+    events: s.events.map((e) => ({
+      id: e.eventId,
+      name: e.name,
+      club: clubName,
+      date: e.date,
+      status: e.status,
+    })),
   }));
 
   return (
     <div className="club-lookup">
       <ClubSectionHeader
         title="Look Up Students"
-        subtitle="Search by name, email or student ID. Hours shown are for this club only."
+        subtitle="Search by name, email or student ID. Attendance shown is for this club only."
         clubName={clubName}
       />
 
       <StudentLookup
         students={lookupStudents}
+        today={today}
         club={clubName}
-        editable={false}
         emptyText={students.length === 0 ? "This club has no members yet." : undefined}
       />
     </div>

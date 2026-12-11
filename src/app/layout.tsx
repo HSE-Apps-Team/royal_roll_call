@@ -8,8 +8,8 @@ import ToastStack from "./components/ToastStack";
 import Providers from "./components/Providers";
 
 export const metadata: Metadata = {
-  title: "Royals Outreach",
-  description: "Service-hour tracking for Hamilton Southeastern High School.",
+  title: "Royal Roll Call",
+  description: "Club rosters and event attendance for Hamilton Southeastern clubs.",
 };
 
 export default function RootLayout({

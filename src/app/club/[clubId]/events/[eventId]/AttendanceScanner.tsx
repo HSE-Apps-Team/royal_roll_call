@@ -584,7 +584,7 @@ function NotFoundPrompt({
       ) : (
         <p>
           This ID does not match anyone in {club}. Only club members can be checked in. Check that the student joined the
-          club in Royals Outreach.
+          club in Royal Roll Call.
         </p>
       )}
     </CheckInPrompt>

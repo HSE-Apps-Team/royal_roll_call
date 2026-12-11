@@ -8,7 +8,7 @@ type ClubPanelSectionDef = {
   value: ClubSection;
   label: string;
   icon: string;
-  group: "Overview" | "Setup" | "Hours" | "Events" | "Data" | "Access";
+  group: "Overview" | "Setup" | "Attendance" | "Data" | "Access";
 };
 
 /** Every Club Executive Panel section in side nav order. */
@@ -16,13 +16,9 @@ export const CLUB_PANEL_SECTIONS: ClubPanelSectionDef[] = [
   { value: "overview", label: "Overview", icon: "grid", group: "Overview" },
   { value: "config", label: "Club Config", icon: "gear", group: "Setup" },
   { value: "members", label: "Manage Members", icon: "person-lines-fill", group: "Setup" },
-  { value: "categories", label: "Categories", icon: "tags", group: "Setup" },
   { value: "groups", label: "Member Groups", icon: "people", group: "Setup" },
-  { value: "requests", label: "Hour Requests", icon: "inbox", group: "Hours" },
-  { value: "progress", label: "Hours Progress", icon: "bar-chart", group: "Hours" },
-  { value: "lookup", label: "Look Up Students", icon: "search", group: "Hours" },
-  { value: "events", label: "Events", icon: "calendar-check", group: "Events" },
-  { value: "opportunities", label: "Opportunities", icon: "calendar-event", group: "Events" },
+  { value: "events", label: "Events", icon: "calendar-check", group: "Attendance" },
+  { value: "lookup", label: "Look Up Students", icon: "search", group: "Attendance" },
   { value: "export", label: "Export", icon: "download", group: "Data" },
   { value: "images", label: "Image Folder", icon: "images", group: "Data" },
   { value: "roles", label: "Exec And Roles", icon: "person-badge", group: "Access" },
@@ -42,19 +38,19 @@ export const CLUB_PANEL_USERS: Record<ClubRole, SideNavUser> = {
 
 export type ClubPanelNavOptions = {
   role?: ClubRole;
-  /** Red count badges by section, e.g. { requests: 7, opportunities: 3 }. */
+  /** Red count badges by section, e.g. { events: 1 }. */
   badges?: Partial<Record<ClubSection, number | string>>;
   /** Club OneDrive folder. Image Folder opens it in a new tab. */
   imageFolderHref?: string;
 };
 
 /**
- * Builds the grouped SideNav items (Overview / Setup / Hours / Events / Data / Access)
+ * Builds the grouped SideNav items (Overview / Setup / Attendance / Data / Access)
  * for one role, dropping sections `canSee` hides and empty group labels.
  */
 export function buildClubPanelNavItems({
   role = "Staff",
-  badges = { requests: 7, opportunities: 3 },
+  badges = {},
   imageFolderHref = "https://onedrive.live.com",
 }: ClubPanelNavOptions = {}): SideNavItem[] {
   const visible = CLUB_PANEL_SECTIONS.filter((s) => canSee(s.value, role));

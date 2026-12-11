@@ -44,7 +44,7 @@
   --redOnNavy: #ff8095;
   --logoShadow: rgba(11, 38, 79, 0.18);
 
-  /* Hour request status */
+  /* Status badges (attendance) */
   --statusPending: var(--warningAmber);
   --statusApproved: var(--primaryBlue);
   --statusDenied: var(--primaryRed);

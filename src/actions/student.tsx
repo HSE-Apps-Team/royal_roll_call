@@ -2,6 +2,9 @@
 
 import { CURRENT_STUDENT_ID } from "@/lib/currentStudent";
 import { getStudent } from "@/lib/ssot";
+import { getClubsFor, type StudentClub } from "@/lib/studentClubs";
+
+export type { StudentClub } from "@/lib/studentClubs";
 
 export type CurrentStudent = {
   studentId: number;
@@ -27,3 +30,6 @@ export const getCurrentStudent = async (): Promise<CurrentStudent | null> => {
     gradClass: student.gradClass,
   };
 };
+
+// The signed-in student's active clubs, for My Clubs on Student Home.
+export const getMyClubs = async (): Promise<StudentClub[]> => getClubsFor(CURRENT_STUDENT_ID);

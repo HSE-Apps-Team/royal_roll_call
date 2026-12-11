@@ -15,7 +15,7 @@ type ClubSectionHeaderProps = {
 
 export default function ClubSectionHeader({
   title = "Club Config",
-  subtitle = "Name, logo and hour rules for this club.",
+  subtitle = "Name and logo for this club.",
   clubName = "National Honor Society",
   eyebrow = "Club Executive Panel",
   actions,

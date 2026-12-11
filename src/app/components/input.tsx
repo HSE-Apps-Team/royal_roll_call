@@ -12,7 +12,7 @@ type InputProps = {
   error?: string;
   /** Bootstrap Icons name shown inside the field on the left (e.g. "search"). */
   icon?: string;
-  /** Short unit text inside the field on the right (e.g. "hrs"). */
+  /** Short unit text inside the field on the right (e.g. "min"). */
   suffix?: string;
   /** Render a textarea instead of an input. */
   multiline?: boolean;
