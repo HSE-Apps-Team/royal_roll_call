@@ -2,10 +2,13 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import ClubPanelNavUI from "./nav";
+import ClubContextBar from "@/app/components/clubContextBar";
+import { getClubBanner } from "@/actions/club";
 import { getClubEventsTodayCount } from "@/actions/events";
 import { getCurrentUser, homeFor } from "@/lib/auth/currentUser";
 import { requireClubPermit } from "@/lib/auth/guards";
 import { canSee } from "@/lib/canSee";
+import { clubLogoSrc } from "@/lib/clubLogo";
 import "../../css/shell.css";
 
 export default function ClubPanelLayout({ children, params }: LayoutProps<"/club/[clubId]">) {
@@ -17,6 +20,10 @@ export default function ClubPanelLayout({ children, params }: LayoutProps<"/club
       </Suspense>
 
       <main className="shell-main">
+        {/* Which club's panel this is, so execs of several clubs don't mix them up */}
+        <Suspense fallback={null}>
+          <ClubContextBarLoader params={params} />
+        </Suspense>
         <div className="page-content">{children}</div>
       </main>
     </div>
@@ -47,4 +54,17 @@ async function ClubPanelNavLoader({ params }: { params: Promise<{ clubId: string
       eventsToday={eventsToday}
     />
   );
+}
+
+async function ClubContextBarLoader({ params }: { params: Promise<{ clubId: string }> }) {
+  await connection();
+  const clubId = Number((await params).clubId);
+  if (!Number.isInteger(clubId)) notFound();
+
+  // Same access check as the nav, so a user without access to the club 404s instead of erroring
+  await requireClubPermit(clubId);
+  const club = await getClubBanner(clubId);
+  if (!club) return null;
+
+  return <ClubContextBar clubName={club.clubName} logoSrc={clubLogoSrc(club.clubLogoFileId)} />;
 }

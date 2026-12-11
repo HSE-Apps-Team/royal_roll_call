@@ -1,0 +1,98 @@
+/* ================= Club context bar: "Currently in X's Club Executive Panel" ================= */
+
+/* Fixed, not sticky: html/body set overflow-x: hidden (globals.css), which stops sticky from sticking */
+:root {
+  --club-bar-height: 52px;
+}
+
+/* Pinned to the top of the screen, right of the side nav */
+.club-context-bar {
+  position: fixed;
+  top: 0;
+  left: var(--sidenav-width);
+  right: 0;
+  /* Under the side nav (100) and the MobileNav drawer */
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  height: var(--club-bar-height);
+  padding: 0 var(--space-10);
+  border: var(--border-card) solid var(--primaryRed);
+  background: var(--primaryBlue);
+  color: var(--white);
+  font-family: var(--font-sans);
+  font-size: var(--fs-sm);
+  transition: left var(--dur-base) ease;
+}
+
+.shell-main-compact .club-context-bar {
+  left: var(--sidenav-compact-width);
+}
+
+/* Holds the bar's space in the page, taking the place of .shell-main's top padding */
+.club-context-bar-spacer {
+  height: var(--club-bar-height);
+  margin: calc(-1 * var(--space-8)) 0 var(--space-8);
+}
+
+.club-context-bar-logo {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  border-radius: var(--radius-badge);
+  background: var(--white);
+}
+
+/* Long club names cut off with an ellipsis so the bar keeps its height */
+.club-context-bar-text {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.club-context-bar-text strong {
+  font-weight: var(--fw-bold);
+}
+
+@media (max-width: 1024px) {
+  .club-context-bar,
+  .shell-main-compact .club-context-bar {
+    left: var(--sidenav-compact-width);
+    padding: 0 var(--space-6);
+  }
+
+  .club-context-bar-spacer {
+    margin: calc(-1 * var(--space-6)) 0 var(--space-6);
+  }
+}
+
+/* Phones: full width at the very top; the MobileNav bar starts under it */
+@media (max-width: 768px) {
+  :root {
+    --club-bar-height: 40px;
+  }
+
+  .club-context-bar,
+  .shell-main-compact .club-context-bar {
+    left: 0;
+    padding: 0 var(--space-4);
+    font-size: var(--fs-xs);
+  }
+
+  .shell:has(.club-context-bar) {
+    padding-top: var(--club-bar-height);
+  }
+
+  .club-context-bar-spacer {
+    display: none;
+  }
+
+  .club-context-bar-logo {
+    width: 24px;
+    height: 24px;
+  }
+}

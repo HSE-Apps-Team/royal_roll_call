@@ -28,6 +28,15 @@ export const getClubName = async (clubId: number): Promise<string | null> => {
   return club ? (club.clubName ?? "") : null;
 };
 
+// The club's name and logo for the bar across the top of its panel, club execs included.
+export const getClubBanner = async (
+  clubId: number,
+): Promise<{ clubName: string; clubLogoFileId: string | null } | null> => {
+  await assertClubAccess(clubId);
+  const club = await readClub(clubId);
+  return club ? { clubName: club.clubName ?? "", clubLogoFileId: club.clubLogoFileId } : null;
+};
+
 // Club Config is staff only (canSee).
 export const getClubConfigById = async (clubId: number): Promise<ClubConfig | null> => {
   await assertClubAccess(clubId, { section: "config" });
