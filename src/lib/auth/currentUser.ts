@@ -14,7 +14,8 @@ import {
 } from "@/db/schema";
 import { ALL_PERMISSION_KEYS, isPermissionKey, type PermissionKey } from "@/lib/clubPermissions";
 import { findSchoolAdminByEmail, findStudentsByEmails } from "@/lib/ssot";
-import { isStaffEmail, isStudentEmail } from "./domains";
+import { DEV_ADMIN_EMAIL, DEV_NAMES, DEV_STAFF_EMAIL } from "./devAccounts";
+import { isDevMode, isStaffEmail, isStudentEmail } from "./domains";
 import { findStaffByEmail, staffName } from "./staffAccounts";
 
 // The Royal Roll Call RBAC, in one place. Who someone is comes from their sign-in; what they may
@@ -66,13 +67,17 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     return { kind: "external", email: staff.email, fName: staff.fName ?? "", lName: staff.lName ?? "", staffId: staff.staffId };
   }
 
+  // Dev mode's fixed admin account (src/lib/auth/devAccounts.ts) stands in for the admin list
+  if (isDevMode() && email === DEV_ADMIN_EMAIL) return { kind: "admin", email, ...DEV_NAMES.admin, adminId: "dev-admin" };
+
   // Microsoft (or dev) sign-in: the admin list wins, then the email's domain decides
   const admin = await findSchoolAdminByEmail(email);
   if (admin) return { kind: "admin", email, fName: admin.fName, lName: admin.lName, adminId: admin.adminId };
 
   if (isStaffEmail(email)) {
     const staff = await findStaffByEmail(email);
-    const fallback = splitDisplayName(session.user.name, email);
+    const fallback =
+      isDevMode() && email === DEV_STAFF_EMAIL ? DEV_NAMES.staff : splitDisplayName(session.user.name, email);
     return {
       kind: "staff",
       email,
