@@ -62,13 +62,13 @@ const ROLES = [
       <div className="home-role-preview">
         <div className="home-role-request">
           <span>
-            Ms. Alvarez <span className="home-role-request-meta">· Sponsor</span>
+            Ms. Toph Beifong <span className="home-role-request-meta">· Sponsor</span>
           </span>
           <Badge tone="approved">HSE</Badge>
         </div>
         <div className="home-role-request">
           <span>
-            Coach Reed <span className="home-role-request-meta">· Volunteer</span>
+            Coach Wang Fire <span className="home-role-request-meta">· Volunteer</span>
           </span>
           <Badge tone="info">Invited</Badge>
         </div>
@@ -98,7 +98,7 @@ const STEPS = [
     body: "At the door, scan student IDs or search by name to check people in.",
     preview: (
       <div className="home-step-preview home-step-preview-row home-step-preview-spread">
-        <span className="home-step-request">Jordan P. · Checked In</span>
+        <span className="home-step-request">Aang A. · Checked In</span>
         <i className="bi bi-check-circle-fill home-step-preview-check" />
       </div>
     ),
