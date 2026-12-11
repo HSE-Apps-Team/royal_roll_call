@@ -3,7 +3,16 @@ import { cache } from "react";
 import { and, eq, sql } from "drizzle-orm";
 import { auth } from "@/auth";
 import { db } from "@/db";
-import { clubData, clubStaffAssignment, studentClubMembership } from "@/db/schema";
+import {
+  clubData,
+  clubStaffAssignment,
+  permissionsList,
+  roleData,
+  rolePermissions,
+  studentClubMembership,
+  studentRoleAssignment,
+} from "@/db/schema";
+import { ALL_PERMISSION_KEYS, isPermissionKey, type PermissionKey } from "@/lib/clubPermissions";
 import { findSchoolAdminByEmail, findStudentsByEmails } from "@/lib/ssot";
 import { isStaffEmail, isStudentEmail } from "./domains";
 import { findStaffByEmail, staffName } from "./staffAccounts";
@@ -165,3 +174,33 @@ export async function clubAccessFor(user: CurrentUser | null, clubId: number): P
 export const getClubAccess = cache(async (clubId: number): Promise<ClubAccess | null> =>
   clubAccessFor(await getCurrentUser(), clubId),
 );
+
+/** Every permission their exec roles in this club give a student (none for anyone else). */
+export async function execPermissionsFor(studentId: number, clubId: number): Promise<PermissionKey[]> {
+  const rows = await db
+    .selectDistinct({ key: permissionsList.permissionKey })
+    .from(studentRoleAssignment)
+    .innerJoin(roleData, eq(roleData.roleId, studentRoleAssignment.roleId))
+    .innerJoin(rolePermissions, eq(rolePermissions.roleId, roleData.roleId))
+    .innerJoin(permissionsList, eq(permissionsList.permissionId, rolePermissions.permissionId))
+    .where(
+      and(
+        eq(studentRoleAssignment.studentId, studentId),
+        eq(studentRoleAssignment.clubId, clubId),
+        eq(roleData.clubId, clubId),
+      ),
+    );
+  return rows.map((r) => r.key).filter(isPermissionKey);
+}
+
+/**
+ * The signed-in user's club panel permissions: everything for staff and admins, their exec roles'
+ * permissions for a club exec, nothing without access. Cached per request.
+ */
+export const getClubPermissions = cache(async (clubId: number): Promise<PermissionKey[]> => {
+  const access = await getClubAccess(clubId);
+  if (access === "Staff" || access === "Admin") return ALL_PERMISSION_KEYS;
+  const user = await getCurrentUser();
+  if (access !== "Student" || user?.kind !== "student") return [];
+  return execPermissionsFor(user.studentId, clubId);
+});

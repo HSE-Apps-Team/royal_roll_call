@@ -3,12 +3,13 @@
 import React from "react";
 import SideNav, { SideNavItem, SideNavUser } from "./sideNav";
 import { canSee, ClubRole, ClubSection } from "@/lib/canSee";
+import type { PermissionKey } from "@/lib/clubPermissions";
 
 type ClubPanelSectionDef = {
   value: ClubSection;
   label: string;
   icon: string;
-  group: "Overview" | "Setup" | "Attendance";
+  group: "Overview" | "Setup" | "Attendance" | "Access";
 };
 
 /** Every Club Executive Panel section in side nav order. */
@@ -19,6 +20,7 @@ export const CLUB_PANEL_SECTIONS: ClubPanelSectionDef[] = [
   { value: "groups", label: "Member Groups", icon: "people", group: "Setup" },
   { value: "events", label: "Events", icon: "calendar-check", group: "Attendance" },
   { value: "lookup", label: "Look Up Students", icon: "search", group: "Attendance" },
+  { value: "roles", label: "Exec And Roles", icon: "person-badge", group: "Access" },
 ];
 
 export const CLUB_PANEL_BACK_LABELS: Record<ClubRole, string> = {
@@ -36,6 +38,8 @@ export const CLUB_PANEL_ROLE_LABELS: Record<ClubRole, string> = {
 
 export type ClubPanelNavOptions = {
   role?: ClubRole;
+  /** A club exec's role permissions; decide which sections they see. Ignored for Staff and Admin. */
+  permissions?: readonly PermissionKey[];
   /** Red count badges by section, e.g. { events: 1 }. */
   badges?: Partial<Record<ClubSection, number | string>>;
 };
@@ -44,8 +48,8 @@ export type ClubPanelNavOptions = {
  * Builds the grouped SideNav items (Overview / Setup / Attendance)
  * for one role, dropping sections `canSee` hides and empty group labels.
  */
-export function buildClubPanelNavItems({ role = "Staff", badges = {} }: ClubPanelNavOptions = {}): SideNavItem[] {
-  const visible = CLUB_PANEL_SECTIONS.filter((s) => canSee(s.value, role));
+export function buildClubPanelNavItems({ role = "Staff", permissions = [], badges = {} }: ClubPanelNavOptions = {}): SideNavItem[] {
+  const visible = CLUB_PANEL_SECTIONS.filter((s) => canSee(s.value, role, permissions));
   const items: SideNavItem[] = [];
   let lastGroup = "";
 
@@ -83,6 +87,7 @@ type ClubPanelNavProps = ClubPanelNavOptions & {
 
 export default function ClubPanelNav({
   role = "Staff",
+  permissions = [],
   badges,
   value = "overview",
   onChange,
@@ -94,8 +99,8 @@ export default function ClubPanelNav({
   logoHref,
   className = "",
 }: ClubPanelNavProps) {
-  const items = buildClubPanelNavItems({ role, badges });
-  const active = canSee(value, role) ? value : "overview";
+  const items = buildClubPanelNavItems({ role, permissions, badges });
+  const active = canSee(value, role, permissions) ? value : "overview";
 
   return (
     <SideNav

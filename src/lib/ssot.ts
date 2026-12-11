@@ -62,7 +62,7 @@ export type ReactivateStudentResult =
   | { ok: false; reason: "not_found" | "already_active"; message: string };
 
 // Written to student_changes.app so the Admin App knows which app made a change.
-export const SSOT_APP = "royals_outreach";
+export const SSOT_APP = "royal_roll_call";
 
 // The most students findNearMatches returns.
 const NEAR_MATCH_LIMIT = 10;
@@ -522,7 +522,7 @@ export const addStudentManually = async (input: NewStudentInput, changedBy: stri
 
 // Makes an inactive student active again (staff and admins only), with its 'reactivate'
 // student_changes row. Both happen in one statement, and only when the student really was
-// inactive, so two people reactivating at once log one change. The royals_outreach role may
+// inactive, so two people reactivating at once log one change. The royal_roll_call role may
 // update only student_data.active, so nothing else about the student can change here.
 export const reactivateStudent = async (id: number, changedBy: string): Promise<ReactivateStudentResult> => {
   const notFound: ReactivateStudentResult = { ok: false, reason: "not_found", message: `No student has ID ${toSsotId(id)}.` };

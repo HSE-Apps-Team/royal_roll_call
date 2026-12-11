@@ -1,13 +1,28 @@
 import "server-only";
 import { notFound, redirect } from "next/navigation";
-import { canSee, type ClubSection } from "@/lib/canSee";
-import { getClubAccess, getCurrentUser, homeFor, type ClubAccess, type CurrentUser, type UserKind } from "./currentUser";
+import { canSee, hasPermission, type ClubSection } from "@/lib/canSee";
+import type { PermissionKey } from "@/lib/clubPermissions";
+import {
+  getClubAccess,
+  getClubPermissions,
+  getCurrentUser,
+  homeFor,
+  type ClubAccess,
+  type CurrentUser,
+  type UserKind,
+} from "./currentUser";
 
 // Guards for pages (redirect / 404) and server actions (throw). Every server action checks for
 // itself: proxy.ts only does a coarse "signed in?" check, and Server Functions can be called
 // directly, so the page that shows a button is never the only check.
 
 type UserOf<K extends UserKind> = Extract<CurrentUser, { kind: K }>;
+
+/** One section, or any of several (e.g. members data used by Members, Groups and Look Up). */
+type SectionRule = ClubSection | ClubSection[];
+
+const seesAny = (rule: SectionRule, access: ClubAccess, permissions: PermissionKey[]) =>
+  (Array.isArray(rule) ? rule : [rule]).some((s) => canSee(s, access, permissions));
 
 //--------------------------------------------------------------------------------------//
 //                                        Pages                                         //
@@ -22,12 +37,22 @@ export async function requireUser<K extends UserKind>(...kinds: K[]): Promise<Us
 }
 
 /** For club panel pages: the user's access to the club, or a 404 (also hides that the club exists). */
-export async function requireClubAccess(clubId: number, section?: ClubSection): Promise<ClubAccess> {
+export async function requireClubAccess(clubId: number, section?: SectionRule): Promise<ClubAccess> {
+  return (await requireClubPermit(clubId, section)).access;
+}
+
+/** Like requireClubAccess, also returning the user's panel permissions (to show or hide buttons). */
+export async function requireClubPermit(
+  clubId: number,
+  section?: SectionRule,
+): Promise<{ access: ClubAccess; permissions: PermissionKey[] }> {
   const user = await getCurrentUser();
   if (!user) redirect("/");
   const access = await getClubAccess(clubId);
-  if (!access || (section && !canSee(section, access))) notFound();
-  return access;
+  if (!access) notFound();
+  const permissions = await getClubPermissions(clubId);
+  if (section && !seesAny(section, access, permissions)) notFound();
+  return { access, permissions };
 }
 
 //--------------------------------------------------------------------------------------//
@@ -51,18 +76,22 @@ export async function assertUser<K extends UserKind>(...kinds: K[]): Promise<Use
 
 /**
  * For server actions on one club: throws unless the user may use this part of its panel.
- * `section` limits club execs (Student access) to the sections staff opened to them;
- * `staffOnly` refuses execs outright.
+ *  - `section`: club execs need a role permission that opens it (any of several, given an array).
+ *  - `permission`: club execs need exactly this role permission (e.g. take_attendance).
+ *  - `staffOnly`: refuses club execs outright.
+ * Staff and admins pass every check except a missing assignment.
  */
 export async function assertClubAccess(
   clubId: number,
-  opts: { section?: ClubSection; staffOnly?: boolean } = {},
-): Promise<{ user: CurrentUser; access: ClubAccess }> {
+  opts: { section?: SectionRule; permission?: PermissionKey; staffOnly?: boolean } = {},
+): Promise<{ user: CurrentUser; access: ClubAccess; permissions: PermissionKey[] }> {
   const user = await getCurrentUser();
   if (!user) throw new NotAllowedError("Please sign in again.");
   const access = await getClubAccess(clubId);
   if (!access) throw new NotAllowedError();
   if (opts.staffOnly && access === "Student") throw new NotAllowedError();
-  if (opts.section && !canSee(opts.section, access)) throw new NotAllowedError();
-  return { user, access };
+  const permissions = await getClubPermissions(clubId);
+  if (opts.section && !seesAny(opts.section, access, permissions)) throw new NotAllowedError();
+  if (opts.permission && !hasPermission(access, permissions, opts.permission)) throw new NotAllowedError();
+  return { user, access, permissions };
 }

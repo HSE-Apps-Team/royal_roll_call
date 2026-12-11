@@ -8,10 +8,13 @@ import ClubPanelNav, {
 } from "@/app/components/clubPanelNav";
 import MobileNav from "@/app/components/MobileNav";
 import type { ClubRole, ClubSection } from "@/lib/canSee";
+import type { PermissionKey } from "@/lib/clubPermissions";
 
 type ClubPanelNavUIProps = {
   /** The signed-in user's access to this club, from the server. */
   role: ClubRole;
+  /** A club exec's role permissions (which sections they see). */
+  permissions: PermissionKey[];
   /** The signed-in user's home page: /admin/clubs, /staff or /student. */
   backHref: string;
   /** The signed-in user's name, shown at the bottom of the nav with their club role. */
@@ -20,7 +23,7 @@ type ClubPanelNavUIProps = {
   eventsToday: number;
 };
 
-export default function ClubPanelNavUI({ role, backHref, userName, eventsToday }: ClubPanelNavUIProps) {
+export default function ClubPanelNavUI({ role, permissions, backHref, userName, eventsToday }: ClubPanelNavUIProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { clubId } = useParams<{ clubId: string }>();
@@ -34,9 +37,9 @@ export default function ClubPanelNavUI({ role, backHref, userName, eventsToday }
 
   return (
     <>
-      <ClubPanelNav role={role} badges={badges} value={section} onChange={goTo} backHref={backHref} user={user} />
+      <ClubPanelNav role={role} permissions={permissions} badges={badges} value={section} onChange={goTo} backHref={backHref} user={user} />
       <MobileNav
-        items={buildClubPanelNavItems({ role, badges })}
+        items={buildClubPanelNavItems({ role, permissions, badges })}
         value={section}
         onChange={goTo}
         user={user}

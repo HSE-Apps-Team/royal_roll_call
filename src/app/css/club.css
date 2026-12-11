@@ -789,3 +789,21 @@
   padding: 0;
   list-style: none;
 }
+
+/* Exec And Roles: one permission area per row */
+.club-roles-area {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--rowDivider);
+}
+
+.club-roles-area:last-child {
+  border-bottom: 0;
+}
+
+.club-roles-area-detail {
+  margin: 0;
+  font-size: var(--fs-xs);
+}

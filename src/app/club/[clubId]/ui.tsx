@@ -7,7 +7,8 @@ import EmptyState from "@/app/components/emptyState";
 import EventDateBlock from "@/app/components/eventDateBlock";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "@/app/css/club.css";
-import { canSee, type ClubRole, type ClubSection } from "@/lib/canSee";
+import { canSee, hasPermission, type ClubRole, type ClubSection } from "@/lib/canSee";
+import type { PermissionKey } from "@/lib/clubPermissions";
 import { eventDateParts, eventTimeLine } from "@/lib/eventFormat";
 import { percent } from "@/lib/percent";
 import { plural } from "@/lib/plural";
@@ -19,6 +20,8 @@ type ClubOverviewUIProps = {
   clubId: number;
   overview: ClubOverview;
   role: ClubRole;
+  /** A club exec's role permissions. */
+  permissions: PermissionKey[];
 };
 
 const QUICK_ACTIONS: { label: string; icon: string; section: ClubSection }[] = [
@@ -38,10 +41,13 @@ const firstTimeLine = (e: ClubEventSummary) => {
 // "12 of 40 checked in"
 const checkedInLine = (e: ClubEventSummary) => `${e.counts.Present + e.counts.Late} of ${e.total} checked in`;
 
-export default function ClubOverviewUI({ clubId, overview, role }: ClubOverviewUIProps) {
+export default function ClubOverviewUI({ clubId, overview, role, permissions }: ClubOverviewUIProps) {
   const { clubName, members, upcomingCount, recentAttendance, eventsToday, upcomingEvents } = overview;
   const href = (section: ClubSection) => `/club/${clubId}/${section}`;
-  const quickActions = QUICK_ACTIONS.filter((a) => canSee(a.section, role));
+  // Plan An Event needs Create And Edit Events, not just a look at Events
+  const quickActions = QUICK_ACTIONS.filter((a) =>
+    a.label === "Plan An Event" ? hasPermission(role, permissions, "manage_events") : canSee(a.section, role, permissions),
+  );
 
   return (
     <div className="club-overview">
@@ -49,7 +55,7 @@ export default function ClubOverviewUI({ clubId, overview, role }: ClubOverviewU
       <BannerHeader eyebrow="Club Executive Panel" title={clubName} />
 
       {/* Events today */}
-      {canSee("events", role) &&
+      {canSee("events", role, permissions) &&
         eventsToday.map((e) => (
           <div key={e.eventId} className="club-overview-today">
             <EventDateBlock date={e.date} today />
@@ -92,7 +98,7 @@ export default function ClubOverviewUI({ clubId, overview, role }: ClubOverviewU
       )}
 
       {/* Upcoming events */}
-      {canSee("events", role) && (
+      {canSee("events", role, permissions) && (
         <section>
           <SectionHead
             action={

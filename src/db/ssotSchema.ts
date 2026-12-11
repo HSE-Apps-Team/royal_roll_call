@@ -8,7 +8,7 @@ import { sql } from "drizzle-orm";
 // These tables live in the separate hse-ssot Neon project, which is owned and migrated by
 // the HSE Admin App (src/lib/ssot/schema.js there). This file only mirrors them so Roll Call
 // gets typed queries through ssotDb (src/db/ssot.ts). Roll Call must NEVER push or migrate
-// this schema: it is left out of drizzle.config.ts on purpose, and the royals_outreach role
+// this schema: it is left out of drizzle.config.ts on purpose, and the royal_roll_call role
 // could not change the tables anyway. When the Admin App changes a table, copy it here.
 //
 // Roll Call code reads and writes students through src/lib/ssot.ts, not these tables directly.

@@ -265,16 +265,12 @@ export async function revokeInvite(inviteId: number): Promise<ActionResult> {
   return { success: true };
 }
 
-/** Admins remove anyone; HSE staff assigned to the club remove external staff (and themselves). */
+/** Admins, and HSE staff assigned to the club, remove any of its staff (HSE or external). Anyone can leave. */
 export async function removeStaffFromClub(clubId: number, staffId: number): Promise<ActionResult> {
   const user = await assertUser("admin", "staff");
   const isMe = user.kind === "staff" && user.staffId === staffId;
   if (!isMe) {
     if (!(await canManageClubStaff(user, clubId))) throw new NotAllowedError();
-    if (user.kind !== "admin") {
-      const [target] = await db.select({ authType: staffUserData.authType }).from(staffUserData).where(eq(staffUserData.staffId, staffId));
-      if (target?.authType !== "external") return fail("HSE staff remove themselves; you can only remove external staff.");
-    }
   }
 
   await db.delete(clubStaffAssignment).where(and(eq(clubStaffAssignment.clubId, clubId), eq(clubStaffAssignment.staffId, staffId)));

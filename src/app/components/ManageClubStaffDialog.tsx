@@ -33,7 +33,7 @@ type ManageClubStaffDialogProps = {
 const name = (s: { fName: string; lName: string; email?: string }) => `${s.fName} ${s.lName}`.trim() || s.email || "";
 
 // The club's staff and open invites. HSE staff assigned to the club (and admins) add external
-// staff by email and remove them; admins can also assign any existing staff member.
+// staff by email and remove any staff member, HSE or external; admins can also assign any existing staff member.
 export default function ManageClubStaffDialog({ clubId, clubName, allStaff = [], onClose }: ManageClubStaffDialogProps) {
   const { showToast } = useToast();
   const [list, setList] = useState<ClubStaffList | null>(null);
@@ -94,7 +94,7 @@ export default function ManageClubStaffDialog({ clubId, clubName, allStaff = [],
         <div className="staff-dialog-fields">
           <div className="staff-assign-list">
             {list.staff.map((s) => {
-              const canRemove = list.canAssignAnyone || s.isMe || (list.canManageExternal && s.kind === "external");
+              const canRemove = list.canAssignAnyone || s.isMe || list.canManageExternal;
               return (
                 <ListRow
                   key={s.staffId}
@@ -196,7 +196,7 @@ export default function ManageClubStaffDialog({ clubId, clubName, allStaff = [],
 
           {!list.canManageExternal && (
             <p className="text-muted small mb-0">
-              Only HSE staff assigned to this club can add or remove external staff.
+              Only HSE staff assigned to this club can add or remove staff.
             </p>
           )}
         </div>

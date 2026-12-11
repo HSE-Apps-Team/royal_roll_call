@@ -57,7 +57,7 @@ export const saveMemberGroups = async (
   groups: MemberGroup[],
   deletedIds: number[],
 ): Promise<{ success: true; groups: MemberGroup[] } | { success: false; error: string }> => {
-  await assertClubAccess(clubId, { section: "groups", staffOnly: true });
+  await assertClubAccess(clubId, { section: "groups", permission: "manage_groups" });
   const cleaned = groups.map((g) => ({
     ...g,
     groupName: g.groupName.trim().replace(/\s+/g, " "),

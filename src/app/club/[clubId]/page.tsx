@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import ClubOverviewUI from "./ui";
 import { getClubOverview } from "@/actions/clubOverview";
-import { requireClubAccess } from "@/lib/auth/guards";
+import { requireClubPermit } from "@/lib/auth/guards";
 
 export default function ClubOverviewPage({ params }: PageProps<"/club/[clubId]">) {
   return (
@@ -18,10 +18,10 @@ async function ClubOverviewLoader({ params }: { params: Promise<{ clubId: string
   await connection();
   const clubId = Number((await params).clubId);
   if (!Number.isInteger(clubId)) notFound();
-  const role = await requireClubAccess(clubId, "overview");
+  const { access: role, permissions } = await requireClubPermit(clubId, "overview");
 
   const overview = await getClubOverview(clubId);
   if (!overview) notFound();
 
-  return <ClubOverviewUI clubId={clubId} overview={overview} role={role} />;
+  return <ClubOverviewUI clubId={clubId} overview={overview} role={role} permissions={permissions} />;
 }

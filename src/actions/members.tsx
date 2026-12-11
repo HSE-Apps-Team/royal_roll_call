@@ -142,7 +142,8 @@ export type StudentListInfo = {
 //--------------------------------------------------------------------------------------//
 
 // Every members action checks the signed-in user's access to the club first. The Members
-// section is staff only (canSee), so club execs are refused.
+// section opens to club execs whose role has Manage Members (canSee); changing the school's
+// student list stays with HSE staff and admins (studentListEditor).
 const assertMembersAccess = (clubId: number) => assertClubAccess(clubId, { section: "members" });
 
 // HSE staff sponsors and admins may add students to the district's shared student list (hse-ssot)
@@ -256,7 +257,8 @@ const parseStudentId = (value: unknown): number => {
 // Memberships come from Roll Call and names from the student list. Members who left school stay
 // listed (flagged leftSchool); members missing from the list read "Unknown Student".
 export const getClubMembers = async (clubId: number): Promise<ClubMember[]> => {
-  await assertMembersAccess(clubId);
+  // Members data also feeds Member Groups, Look Up and Exec And Roles
+  await assertClubAccess(clubId, { section: ["members", "groups", "lookup", "roles"] });
   const [memberships, groups] = await Promise.all([
     db
       .select({
@@ -599,7 +601,7 @@ export const setMembersActive = async (
   studentIds: number[],
   active: boolean,
 ): Promise<{ success: boolean; count: number; error?: string }> => {
-  await assertMembersAccess(clubId);
+  await assertClubAccess(clubId, { section: ["members", "groups"] });
   const ids = toIds(studentIds);
   if (ids.length === 0) return { success: true, count: 0 };
 

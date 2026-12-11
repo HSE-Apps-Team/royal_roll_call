@@ -48,6 +48,10 @@ type EventAttendanceUIProps = {
   event: ClubEventDetail;
   /** The school's date, for the Today chip. */
   today: string;
+  /** Staff, or a club exec whose role has Take Attendance. */
+  canTakeAttendance: boolean;
+  /** Staff, or a club exec whose role has Create And Edit Events. */
+  canManageEvents: boolean;
 };
 
 type Filter = "all" | AttendanceStatus | "none";
@@ -74,7 +78,14 @@ const cameIn = (attendance: EventAttendance | null) =>
 
 const students = (n: number) => `${n} ${n === 1 ? "student" : "students"}`;
 
-export default function EventAttendanceUI({ clubId, clubName, event, today }: EventAttendanceUIProps) {
+export default function EventAttendanceUI({
+  clubId,
+  clubName,
+  event,
+  today,
+  canTakeAttendance,
+  canManageEvents,
+}: EventAttendanceUIProps) {
   const { showToast } = useToast();
   const searchId = useId();
 
@@ -414,15 +425,19 @@ export default function EventAttendanceUI({ clubId, clubName, event, today }: Ev
         </div>
 
         <div className="attendance-head-actions">
-          <SaveButton variant="danger" icon="upc-scan" onClick={() => setScannerOpen(true)}>
-            Launch ID Scanner
-          </SaveButton>
+          {canTakeAttendance && (
+            <SaveButton variant="danger" icon="upc-scan" onClick={() => setScannerOpen(true)}>
+              Launch ID Scanner
+            </SaveButton>
+          )}
           <SaveButton variant="secondary" icon="download" onClick={handleExport} disabled={roster.length === 0}>
             Export Attendance
           </SaveButton>
-          <SaveButton variant="ghost" icon="pencil" href={`/club/${clubId}/events?edit=${event.eventId}`}>
-            Edit Event
-          </SaveButton>
+          {canManageEvents && (
+            <SaveButton variant="ghost" icon="pencil" href={`/club/${clubId}/events?edit=${event.eventId}`}>
+              Edit Event
+            </SaveButton>
+          )}
         </div>
       </div>
 
@@ -449,7 +464,8 @@ export default function EventAttendanceUI({ clubId, clubName, event, today }: Ev
         })}
       </div>
 
-      {/* Take Attendance */}
+      {/* Take Attendance (staff, or execs whose role allows it) */}
+      {canTakeAttendance && (
       <section className="attendance-take" aria-labelledby={`${searchId}-head`}>
         <div className="attendance-take-head">
           <h2 id={`${searchId}-head`} className="attendance-take-title">
@@ -516,6 +532,7 @@ export default function EventAttendanceUI({ clubId, clubName, event, today }: Ev
           Students in the assigned groups are marked right away. Anyone else asks you first, then gets added as a walk in.
         </p>
       </section>
+      )}
 
       {/* Roster */}
       <section>
@@ -525,15 +542,17 @@ export default function EventAttendanceUI({ clubId, clubName, event, today }: Ev
               <SaveButton variant="ghost" size="sm" onClick={() => setFilter("all")} disabled={filter === "all"}>
                 Show Everyone
               </SaveButton>
-              <SaveButton
-                variant="secondary"
-                size="sm"
-                icon="person-x"
-                onClick={handleMarkRestAbsent}
-                disabled={unmarked.length === 0 || restBusy}
-              >
-                Mark Rest Absent
-              </SaveButton>
+              {canTakeAttendance && (
+                <SaveButton
+                  variant="secondary"
+                  size="sm"
+                  icon="person-x"
+                  onClick={handleMarkRestAbsent}
+                  disabled={unmarked.length === 0 || restBusy}
+                >
+                  Mark Rest Absent
+                </SaveButton>
+              )}
             </div>
           }
         >
@@ -583,6 +602,7 @@ export default function EventAttendanceUI({ clubId, clubName, event, today }: Ev
                         type="button"
                         className={`attendance-seg ${on ? `attendance-seg-on attendance-seg-${status.toLowerCase()}` : ""}`.trim()}
                         aria-pressed={on}
+                        disabled={!canTakeAttendance}
                         onClick={() => handleStatus(r, status)}
                       >
                         {status}

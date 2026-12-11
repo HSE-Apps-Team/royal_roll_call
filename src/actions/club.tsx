@@ -49,7 +49,7 @@ export const updateClubConfigById = async (
     clubLogoFileId: string | null;
   },
 ) => {
-  await assertClubAccess(clubId, { section: "config", staffOnly: true });
+  await assertClubAccess(clubId, { section: "config", permission: "edit_config" });
   const clubName = String(data?.clubName ?? "").trim().replace(/\s+/g, " ");
   if (!clubName) {
     return { success: false, error: "Club name is required." };
