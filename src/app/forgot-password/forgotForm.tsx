@@ -32,7 +32,7 @@ export default function ForgotForm() {
         </form>
       )}
       <p className="auth-footer">
-        <Link href="/" className="auth-link">
+        <Link href="/login" className="auth-link">
           Back to sign in
         </Link>
       </p>

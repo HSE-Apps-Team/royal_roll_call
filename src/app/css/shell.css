@@ -94,7 +94,8 @@
 .side-nav-logo {
   width: 52px;
   height: 52px;
-  padding: 2px;
+  padding: 5px;
+  object-fit: contain;
   border-radius: 50%;
   background: var(--white);
   flex-shrink: 0;
@@ -617,10 +618,31 @@
 }
 
 .app-header-brand-logo {
-  width: 50px;
-  height: 50px;
+  width: 56px;
+  height: 56px;
+  padding: 6px;
   border-radius: 50%;
   background: var(--white);
+  object-fit: contain;
+}
+
+/* Sign In on the homepage bar (Royal Roll Call has no shared loginButton) */
+.login-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  border: var(--border-input) solid var(--primaryBlue);
+  border-radius: var(--radius-button);
+  background: var(--primaryBlue);
+  color: var(--white);
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-sm);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--dur-slow) ease, color var(--dur-slow) ease;
 }
 
 .app-header-blue .app-header-links {

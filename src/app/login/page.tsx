@@ -1,0 +1,70 @@
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { auth } from "@/auth";
+import { signOutNow } from "@/actions/auth";
+import AuthShell from "./authShell";
+import SignInForms from "./signInForms";
+import { isDevMode } from "@/lib/auth/domains";
+import { getCurrentUser, homeFor } from "@/lib/auth/currentUser";
+
+// Sign-in: signed-in people go on to their home (or ?next=); everyone else signs in here.
+
+// Errors Microsoft sign-in can come back with (Auth.js ?error= codes, plus our own "domain").
+const SIGN_IN_ERRORS: Record<string, string> = {
+  domain: "Use your HSE Microsoft account (@hse.k12.in.us or @hsestudents.org). Coaches and other staff sign in below with email and password.",
+  CredentialsSignin: "That email and password don't match an account.",
+  AccessDenied:"That account can't sign in to Royal Roll Call.",
+  Configuration: "Microsoft sign-in isn't set up correctly. Let the site's admin know.",
+  Verification: "That sign-in link has expired. Try again.",
+};
+
+// Only allow returning to a path on this site.
+// Browsers read "/\host" (and "/<tab>/host") as "//host", so those are refused too.
+const safeNext = (value: string | undefined) => (value && /^\/(?![/\\])[^\\\x00-\x20\x7f]*$/.test(value) ? value : "");
+
+type SearchParams = Promise<{ next?: string; error?: string }>;
+
+export default function LoginPage({ searchParams }: { searchParams: SearchParams }) {
+  return (
+    <AuthShell>
+      <Suspense fallback={null}>
+        <SignInPanel searchParams={searchParams} />
+      </Suspense>
+    </AuthShell>
+  );
+}
+
+async function SignInPanel({ searchParams }: { searchParams: SearchParams }) {
+  // Who's signed in is per request (and reading the session uses crypto), so don't prerender this
+  await connection();
+  const [{ next, error }, user, session] = await Promise.all([searchParams, getCurrentUser(), auth()]);
+
+  if (user) redirect(safeNext(next) || homeFor(user));
+
+  // Signed in, but not anyone Royal Roll Call knows (e.g. a student hse-ssot doesn't have yet)
+  if (session?.user?.email) {
+    return (
+      <>
+        <h1 className="auth-title">Account Not Found</h1>
+        <p className="auth-subtitle">
+          You&apos;re signed in as <strong>{session.user.email}</strong>, but that account isn&apos;t set up in Royal Roll
+          Call. Students need to be on the school roster; if you think this is a mistake, contact the school office.
+        </p>
+        <form action={signOutNow}>
+          <button type="submit" className="auth-button auth-button-primary">
+            Sign Out
+          </button>
+        </form>
+      </>
+    );
+  }
+
+  return (
+    <SignInForms
+      next={safeNext(next) || "/login"}
+      devMode={isDevMode()}
+      error={error ? (SIGN_IN_ERRORS[error] ?? "Sign-in didn't work. Try again.") : undefined}
+    />
+  );
+}

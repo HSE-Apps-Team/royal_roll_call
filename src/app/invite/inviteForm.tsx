@@ -22,7 +22,7 @@ export default function InviteForm({ token, email }: { token: string; email: str
     return (
       <>
         <div className="auth-alert auth-alert-info mb-3">{state.message}</div>
-        <Link href="/" className="auth-button auth-button-primary text-decoration-none">
+        <Link href="/login" className="auth-button auth-button-primary text-decoration-none">
           Go To Sign In
         </Link>
       </>

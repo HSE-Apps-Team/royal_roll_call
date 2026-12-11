@@ -30,7 +30,7 @@ async function InvitePanel({ searchParams }: { searchParams: SearchParams }) {
           This invite has already been used, was withdrawn, or has expired. Ask your club&apos;s staff sponsor to send a
           new one. If you already made an account, just sign in.
         </p>
-        <Link href="/" className="auth-button auth-button-primary text-decoration-none">
+        <Link href="/login" className="auth-button auth-button-primary text-decoration-none">
           Go To Sign In
         </Link>
       </>

@@ -19,7 +19,7 @@ export type FormState = { error?: string; message?: string } | undefined;
 // "//host", so backslashes, spaces and control characters are refused along with "//".
 const safeNext = (value: FormDataEntryValue | null): string => {
   const next = typeof value === "string" ? value : "";
-  return /^\/(?![/\\])[^\\\x00-\x20\x7f]*$/.test(next) ? next : "/";
+  return /^\/(?![/\\])[^\\\x00-\x20\x7f]*$/.test(next) ? next : "/login";
 };
 
 const LOGIN_ERRORS: Record<string, string> = {

@@ -82,7 +82,7 @@ if (devMode) {
 export const { handlers, signIn, signOut, auth } = NextAuth({
   providers,
   trustHost: true,
-  pages: { signIn: "/", error: "/" },
+  pages: { signIn: "/login", error: "/login" },
 
   // Rolling: the cookie is re-issued on use, so this is 8 hours of inactivity (a school day).
   session: { strategy: "jwt", maxAge: 8 * 60 * 60 },
@@ -93,13 +93,13 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
       // Only accounts from HSE's own Microsoft tenant
       const tenant = (profile as { tid?: string } | undefined)?.tid;
-      if (!tenant || tenant !== process.env.AUTH_MICROSOFT_ENTRA_TENANT_ID) return "/?error=domain";
+      if (!tenant || tenant !== process.env.AUTH_MICROSOFT_ENTRA_TENANT_ID) return "/login?error=domain";
 
       // Entra puts the school address in email or preferred_username depending on the account
       const email = normalizeEmail(
         user.email || (profile as { preferred_username?: string } | undefined)?.preferred_username,
       );
-      if (!isSchoolEmail(email)) return "/?error=domain";
+      if (!isSchoolEmail(email)) return "/login?error=domain";
       user.email = email;
       user.method = "microsoft";
       return true;

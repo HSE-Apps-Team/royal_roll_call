@@ -15,7 +15,7 @@ const signInCheck = auth((request) => {
   const { pathname, search } = request.nextUrl;
   const inAppArea = APP_AREAS.some((area) => pathname === area || pathname.startsWith(`${area}/`));
   if (inAppArea && !request.auth?.user) {
-    const url = new URL("/", request.url);
+    const url = new URL("/login", request.url);
     url.searchParams.set("next", pathname + search);
     return NextResponse.redirect(url);
   }

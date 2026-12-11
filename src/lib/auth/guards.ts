@@ -31,7 +31,7 @@ const seesAny = (rule: SectionRule, access: ClubAccess, permissions: PermissionK
 /** For pages: the signed-in user if they are one of `kinds`; otherwise off to sign-in or their own home. */
 export async function requireUser<K extends UserKind>(...kinds: K[]): Promise<UserOf<K>> {
   const user = await getCurrentUser();
-  if (!user) redirect("/");
+  if (!user) redirect("/login");
   if (kinds.length > 0 && !(kinds as UserKind[]).includes(user.kind)) redirect(homeFor(user));
   return user as UserOf<K>;
 }
@@ -47,7 +47,7 @@ export async function requireClubPermit(
   section?: SectionRule,
 ): Promise<{ access: ClubAccess; permissions: PermissionKey[] }> {
   const user = await getCurrentUser();
-  if (!user) redirect("/");
+  if (!user) redirect("/login");
   const access = await getClubAccess(clubId);
   if (!access) notFound();
   const permissions = await getClubPermissions(clubId);
