@@ -23,7 +23,9 @@ export default function MyEventsUI({ events, today }: MyEventsUIProps) {
   const upcoming = events.filter((e) => e.date >= today);
   const past = events.filter((e) => e.date < today).reverse();
 
-  const countOf = (status: AttendanceStatus) => past.filter((e) => myEventStatus(e) === status).length;
+  // Past events, plus today's or later ones the student has already been marked at
+  const counted = events.filter((e) => e.date < today || e.attendance !== null);
+  const countOf = (status: AttendanceStatus) => counted.filter((e) => myEventStatus(e) === status).length;
   const attended = countOf("Present") + countOf("Late");
   const shown = tab === "upcoming" ? upcoming : past;
 
@@ -40,7 +42,7 @@ export default function MyEventsUI({ events, today }: MyEventsUIProps) {
 
       {/* Stats */}
       <div className="my-events-stats">
-        <StatCard label="Attended" value={`${attended} of ${past.length}`} icon="check-circle-fill" />
+        <StatCard label="Attended" value={`${attended} of ${counted.length}`} icon="check-circle-fill" />
         <StatCard label="Late" value={String(countOf("Late"))} icon="clock-history" />
         <StatCard label="Excused" value={String(countOf("Excused"))} icon="info-circle-fill" />
         <StatCard label="Missed" value={String(countOf("Absent"))} icon="x-circle-fill" />

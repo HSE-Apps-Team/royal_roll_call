@@ -8,7 +8,7 @@ import { STATUS_TONES, eventTimeLine, myCheckInDetail } from "@/lib/eventFormat"
 
 type MyEventRowProps = {
   event: MyEvent;
-  /** "upcoming" shows the times and group; "past" shows the student's status. */
+  /** "upcoming" shows the times and group (or their status once marked); "past" shows their status. */
   variant?: "upcoming" | "past";
   /** The school's date, ISO ("2026-11-25"), for the Today chip. */
   today?: string;
@@ -21,6 +21,8 @@ export const myEventStatus = (event: MyEvent): AttendanceStatus => event.attenda
 export default function MyEventRow({ event, variant = "upcoming", today = "", className = "" }: MyEventRowProps) {
   const isToday = event.date === today;
   const isPast = variant === "past";
+  // Upcoming events show the student's status as soon as they're marked, not only once the day is over
+  const marked = event.attendance !== null;
 
   return (
     <div className={`my-event-row ${className}`.trim()}>
@@ -39,7 +41,8 @@ export default function MyEventRow({ event, variant = "upcoming", today = "", cl
         </div>
         <div className="my-event-row-club">{event.clubName}</div>
 
-        {isPast ? (
+        {/* Once marked, how they checked in replaces the times to show up */}
+        {isPast || marked ? (
           <div className="my-event-row-detail">{myCheckInDetail(event.attendance, event.times)}</div>
         ) : (
           <>
@@ -63,7 +66,7 @@ export default function MyEventRow({ event, variant = "upcoming", today = "", cl
       </div>
 
       {/* Aside */}
-      {isPast ? (
+      {isPast || marked ? (
         <Badge tone={STATUS_TONES[myEventStatus(event)]} className="my-event-row-badge">
           {myEventStatus(event)}
         </Badge>
