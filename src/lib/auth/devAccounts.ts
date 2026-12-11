@@ -4,8 +4,9 @@
 //   staff    dev.staff@hse.k12.in.us, an ordinary HSE staff member (asked for a staff ID the first
 //            time they join a club, like anyone else)
 //   admin    dev.admin@hse.k12.in.us, treated as being on the school admin list in dev mode only
-//   student  DEV_STUDENT_EMAIL if set, otherwise the first active student in hse-ssot (a real
-//            roster student, so staff can add them to clubs and give them exec roles)
+//   student  DEV_STUDENT_EMAIL if set, otherwise an active hse-ssot student who is in a club
+//            (or the first active student if no one is), a real roster student, so staff can add
+//            them to clubs and give them exec roles
 //
 // Kept free of server-only imports: the proxy uses the emails and areas.
 
