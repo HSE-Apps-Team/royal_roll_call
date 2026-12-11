@@ -1,0 +1,214 @@
+/* ================= Admin Reports ================= */
+
+.reports-page {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+  font-family: var(--font-sans);
+}
+
+/* "Quick Reports" head with the value per hour and the file format */
+.reports-head {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-2);
+}
+
+.reports-head .reports-head-title {
+  flex: 1;
+  min-width: 220px;
+  margin-bottom: 0;
+  min-height: 40px;
+}
+
+.reports-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.reports-control-label,
+.reports-picker-label {
+  font-weight: var(--fw-bold);
+  font-size: 12px;
+  letter-spacing: var(--tracking-section);
+  text-transform: uppercase;
+  color: var(--primaryBlue);
+}
+
+.reports-hour-value {
+  width: 140px;
+}
+
+/* ---------------- quick reports ---------------- */
+
+.reports-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.reports-group-name {
+  padding: var(--space-1) var(--space-1) 0;
+  font-weight: var(--fw-bold);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--secondaryGray);
+}
+
+.reports-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-8);
+}
+
+@media (max-width: 900px) {
+  .reports-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.reports-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 14px var(--space-1);
+  border-bottom: 2px solid var(--secondarySilver);
+}
+
+.reports-row-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-tile);
+  background: var(--primaryBlue);
+  color: var(--white);
+  font-size: 18px;
+}
+
+.reports-row-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.reports-row-name {
+  font-weight: var(--fw-bold);
+  color: var(--primaryBlue);
+}
+
+.reports-row-desc {
+  font-size: 13px;
+  font-weight: var(--fw-semibold);
+  color: var(--secondaryGray);
+}
+
+/* ---------------- custom report ---------------- */
+
+.reports-custom {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.reports-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+
+@media (max-width: 600px) {
+  .reports-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Request Status beside Columns */
+.reports-pickers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--space-8);
+}
+
+.reports-pickers.reports-pickers-columns-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 768px) {
+  .reports-pickers {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+}
+
+.reports-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reports-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px var(--space-4);
+}
+
+@media (max-width: 600px) {
+  .reports-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.reports-options {
+  gap: var(--space-3);
+}
+
+/* Summary with Reset and Export Report */
+.reports-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding-top: var(--space-5);
+  border-top: 3px solid var(--secondarySilver);
+}
+
+@media (max-width: 768px) {
+  .reports-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.reports-footer-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.reports-footer-title {
+  font-weight: var(--fw-bold);
+  color: var(--primaryBlue);
+}
+
+.reports-footer-summary {
+  font-size: 13.5px;
+  font-weight: var(--fw-semibold);
+  color: var(--secondaryGray);
+}
+
+.reports-footer-actions {
+  display: flex;
+  gap: var(--space-4);
+}
+
+@media (max-width: 768px) {
+  .reports-footer-actions {
+    flex-direction: column-reverse;
+  }
+}
