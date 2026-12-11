@@ -6,6 +6,7 @@ import AlertMessage from "./components/AlertMessage";
 import { ToastProvider } from "./context/ToastContext";
 import ToastStack from "./components/ToastStack";
 import Providers from "./components/Providers";
+import DevNav from "./components/devNav";
 
 export const metadata: Metadata = {
   title: "Royal Roll Call",
@@ -30,6 +31,8 @@ export default function RootLayout({
               <ToastStack />
 
               {children}
+
+              <DevNav />
             </ToastProvider>
           </AlertProvider>
         </Providers>

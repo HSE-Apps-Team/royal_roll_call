@@ -7,6 +7,8 @@ import AuthShell from "./authShell";
 import SignInForms from "./signInForms";
 import { isDevMode } from "@/lib/auth/domains";
 import { getCurrentUser, homeFor } from "@/lib/auth/currentUser";
+import { DEV_ACCOUNTS, type DevRole } from "@/lib/auth/devAccounts";
+import Link from "next/link";
 
 // Sign-in: signed-in people go on to their home (or ?next=); everyone else signs in here.
 
@@ -38,6 +40,7 @@ export default function LoginPage({ searchParams }: { searchParams: SearchParams
 async function SignInPanel({ searchParams }: { searchParams: SearchParams }) {
   // Who's signed in is per request (and reading the session uses crypto), so don't prerender this
   await connection();
+  if (isDevMode()) return <DevModePanel />;
   const [{ next, error }, user, session] = await Promise.all([searchParams, getCurrentUser(), auth()]);
 
   if (user) redirect(safeNext(next) || homeFor(user));
@@ -63,8 +66,31 @@ async function SignInPanel({ searchParams }: { searchParams: SearchParams }) {
   return (
     <SignInForms
       next={safeNext(next) || "/login"}
-      devMode={isDevMode()}
       error={error ? (SIGN_IN_ERRORS[error] ?? "Sign-in didn't work. Try again.") : undefined}
     />
+  );
+}
+
+const DEV_LINKS: { role: DevRole; label: string; href: string }[] = [
+  { role: "student", label: "Student", href: "/student" },
+  { role: "staff", label: "Staff", href: "/staff" },
+  { role: "admin", label: "Admin", href: "/admin/clubs" },
+];
+
+// DEV_MODE=true: nobody signs in; each area acts as a fixed person (src/lib/auth/devAccounts.ts)
+function DevModePanel() {
+  return (
+    <>
+      <p className="auth-eyebrow">Dev mode</p>
+      <h1 className="auth-title">Sign-in is off</h1>
+      <p className="auth-subtitle">Each area acts as a fixed person. Go straight to one:</p>
+      <div className="auth-form">
+        {DEV_LINKS.map(({ role, label, href }) => (
+          <Link key={role} href={href} className="auth-button auth-button-primary text-decoration-none">
+            {label} · {DEV_ACCOUNTS[role].fName} {DEV_ACCOUNTS[role].lName}
+          </Link>
+        ))}
+      </div>
+    </>
   );
 }

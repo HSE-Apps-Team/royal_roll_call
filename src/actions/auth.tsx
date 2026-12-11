@@ -5,7 +5,7 @@ import { AuthError } from "next-auth";
 import { signIn, signOut } from "@/auth";
 import { db } from "@/db";
 import { clubData, clubStaffAssignment, passwordResets, staffInvites, staffUserData } from "@/db/schema";
-import { isDevMode, isSchoolEmail, looksLikeEmail, normalizeEmail } from "@/lib/auth/domains";
+import { isSchoolEmail, looksLikeEmail, normalizeEmail } from "@/lib/auth/domains";
 import { hashPassword, passwordProblem } from "@/lib/auth/password";
 import { findStaffByEmail } from "@/lib/auth/staffAccounts";
 import { sendPasswordResetEmail } from "@/lib/auth/staffEmails";
@@ -57,16 +57,6 @@ export async function signInWithPassword(_prev: FormState, formData: FormData): 
 }
 
 /** DEV_MODE only: sign in as any school email, or an existing external staff email. */
-export async function signInAsDev(_prev: FormState, formData: FormData): Promise<FormState> {
-  if (!isDevMode()) return { error: "Dev sign-in is off." };
-  try {
-    await signIn("dev", { email: normalizeEmail(formData.get("email")), redirectTo: safeNext(formData.get("next")) });
-  } catch (error) {
-    if (error instanceof AuthError) return { error: loginMessage(error) };
-    throw error;
-  }
-}
-
 export async function signOutNow() {
   await signOut({ redirectTo: "/" });
 }

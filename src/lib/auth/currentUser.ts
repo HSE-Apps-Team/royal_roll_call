@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { headers } from "next/headers";
 import { and, eq, sql } from "drizzle-orm";
 import { auth } from "@/auth";
 import { db } from "@/db";
@@ -14,7 +15,7 @@ import {
 } from "@/db/schema";
 import { ALL_PERMISSION_KEYS, isPermissionKey, type PermissionKey } from "@/lib/clubPermissions";
 import { findSchoolAdminByEmail, findStudentsByEmails } from "@/lib/ssot";
-import { DEV_ADMIN_EMAIL, DEV_NAMES, DEV_STAFF_EMAIL } from "./devAccounts";
+import { DEV_ACCOUNTS, DEV_PATH_HEADER, devRoleForPath } from "./devAccounts";
 import { isDevMode, isStaffEmail, isStudentEmail } from "./domains";
 import { findStaffByEmail, staffName } from "./staffAccounts";
 
@@ -57,6 +58,8 @@ function splitDisplayName(name: string | null | undefined, email: string): { fNa
 
 /** The signed-in user, or null. Cached for the rest of the request. */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+  if (isDevMode()) return devUser();
+
   const session = await auth();
   const email = session?.user?.email;
   if (!email) return null;
@@ -67,17 +70,13 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     return { kind: "external", email: staff.email, fName: staff.fName ?? "", lName: staff.lName ?? "", staffId: staff.staffId };
   }
 
-  // Dev mode's fixed admin account (src/lib/auth/devAccounts.ts) stands in for the admin list
-  if (isDevMode() && email === DEV_ADMIN_EMAIL) return { kind: "admin", email, ...DEV_NAMES.admin, adminId: "dev-admin" };
-
   // Microsoft (or dev) sign-in: the admin list wins, then the email's domain decides
   const admin = await findSchoolAdminByEmail(email);
   if (admin) return { kind: "admin", email, fName: admin.fName, lName: admin.lName, adminId: admin.adminId };
 
   if (isStaffEmail(email)) {
     const staff = await findStaffByEmail(email);
-    const fallback =
-      isDevMode() && email === DEV_STAFF_EMAIL ? DEV_NAMES.staff : splitDisplayName(session.user.name, email);
+    const fallback = splitDisplayName(session.user.name, email);
     return {
       kind: "staff",
       email,
@@ -102,6 +101,23 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 
   return null;
 });
+
+// Dev mode: the fixed person for the page's path (src/lib/auth/devAccounts.ts), no sign-in
+async function devUser(): Promise<CurrentUser | null> {
+  const role = devRoleForPath((await headers()).get(DEV_PATH_HEADER) ?? "");
+  if (!role) return null;
+  const { email, fName, lName } = DEV_ACCOUNTS[role];
+
+  if (role === "admin") return { kind: "admin", email, fName, lName, adminId: "dev-admin" };
+  if (role === "staff") {
+    // No staff row until they first join a club (the staff ID prompt), like real staff
+    const staff = await findStaffByEmail(email);
+    return { kind: "staff", email, fName, lName, staffId: staff?.staffId ?? null };
+  }
+  const student = (await findStudentsByEmails([email])).get(email);
+  if (!student) return null;
+  return { kind: "student", email, fName, lName, studentId: student.studentId, gradClass: student.gradClass ?? null };
+}
 
 /** Where each kind of user lands after signing in. */
 export function homeFor(user: CurrentUser): string {

@@ -334,17 +334,6 @@ export const findStudentsByEmails = async (emails: string[]): Promise<Map<string
   return new Map(rows.map((row) => [row.email, toStudent(row)]));
 };
 
-// Dev mode only: the active student with the lowest ID, to sign in as without typing an email.
-export const getFirstActiveStudentEmail = async (): Promise<string | null> => {
-  const [row] = await ssotDb
-    .select({ email: studentData.email })
-    .from(studentData)
-    .where(eq(studentData.active, true))
-    .orderBy(asc(studentData.studentId))
-    .limit(1);
-  return row?.email ?? null;
-};
-
 // When the last roster file was applied in the Admin App, or null if there has been none.
 export const getLatestRosterUpload = async (): Promise<{ uploadedAt: Date } | null> => {
   const [upload] = await ssotDb

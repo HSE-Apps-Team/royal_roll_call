@@ -2,7 +2,7 @@ import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import MicrosoftEntraID from "next-auth/providers/microsoft-entra-id";
 import type { Provider } from "next-auth/providers";
-import { isDevMode, isSchoolEmail, looksLikeEmail, normalizeEmail } from "@/lib/auth/domains";
+import { isDevMode, isSchoolEmail, normalizeEmail } from "@/lib/auth/domains";
 
 // Sign-in for Royal Roll Call (Auth.js v5, JWT sessions, no database adapter).
 //
@@ -10,8 +10,9 @@ import { isDevMode, isSchoolEmail, looksLikeEmail, normalizeEmail } from "@/lib/
 //    Microsoft account is turned away.
 //  - password: external staff (coaches and others outside the HSE Microsoft system). Their
 //    accounts come from invites (src/actions/clubStaff.tsx, src/actions/auth.tsx).
-//  - dev: only when DEV_MODE=true, and it replaces Microsoft. Sign in as any school email (or an
-//    existing external staff email) with no password, to test every role locally.
+//
+// DEV_MODE=true leaves Microsoft out: nobody signs in, and each area acts as a fixed person
+// (src/lib/auth/devAccounts.ts).
 //
 // The session only says who signed in and how (email + method). What they may do is worked out
 // from the database on every request (src/lib/auth/currentUser.ts), so adding someone to the
@@ -47,28 +48,7 @@ const providers: Provider[] = [
   }),
 ];
 
-if (devMode) {
-  providers.push(
-    Credentials({
-      id: "dev",
-      name: "Dev sign-in",
-      credentials: { email: {} },
-      async authorize(credentials) {
-        const email = normalizeEmail(credentials?.email);
-        if (!looksLikeEmail(email)) throw new LoginError("invalid-email");
-
-        if (isSchoolEmail(email)) {
-          return { id: email, email, name: null, method: "microsoft" };
-        }
-        // Outside emails can only stand in for an external staff account that exists
-        const { findExternalStaffByEmail } = await import("@/lib/auth/staffAccounts");
-        const staff = await findExternalStaffByEmail(email);
-        if (!staff) throw new LoginError("dev-unknown-external");
-        return { id: `staff:${staff.staffId}`, email: staff.email, name: staff.name, method: "password" };
-      },
-    }),
-  );
-} else {
+if (!devMode) {
   providers.push(
     MicrosoftEntraID({
       clientId: process.env.AUTH_MICROSOFT_ENTRA_ID_ID,

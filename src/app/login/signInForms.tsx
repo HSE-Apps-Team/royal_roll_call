@@ -3,11 +3,10 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
-import { signInAsDev, signInWithMicrosoft, signInWithPassword } from "@/actions/auth";
+import { signInWithMicrosoft, signInWithPassword } from "@/actions/auth";
 
 type SignInFormsProps = {
   next: string;
-  devMode: boolean;
   /** An error from the Microsoft round trip (?error=…). */
   error?: string;
 };
@@ -21,9 +20,8 @@ function SubmitButton({ className, children }: { className: string; children: Re
   );
 }
 
-export default function SignInForms({ next, devMode, error }: SignInFormsProps) {
+export default function SignInForms({ next, error }: SignInFormsProps) {
   const [passwordState, passwordAction] = useActionState(signInWithPassword, undefined);
-  const [devState, devAction] = useActionState(signInAsDev, undefined);
 
   return (
     <>
@@ -34,34 +32,18 @@ export default function SignInForms({ next, devMode, error }: SignInFormsProps) 
       {error && <div className="auth-alert auth-alert-error mb-3">{error}</div>}
 
       <p className="auth-section-label">HSE staff and students</p>
-      {devMode ? (
-        <form action={devAction} className="auth-form">
-          <div className="auth-alert auth-alert-dev">
-            <strong>Dev mode:</strong> Microsoft sign-in is off. Sign in as any @hse.k12.in.us, @hsestudents.org or
-            existing external staff email.
-          </div>
-          <input type="hidden" name="next" value={next} />
-          <div className="auth-field">
-            <label htmlFor="dev-email">Email</label>
-            <input id="dev-email" name="email" type="email" placeholder="name@hse.k12.in.us" required />
-          </div>
-          {devState?.error && <div className="auth-alert auth-alert-error">{devState.error}</div>}
-          <SubmitButton className="auth-button-primary">Dev Sign In</SubmitButton>
-        </form>
-      ) : (
-        <form action={signInWithMicrosoft}>
-          <input type="hidden" name="next" value={next} />
-          <SubmitButton className="auth-button-microsoft">
-            <span className="auth-ms-logo" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-              <span />
-            </span>
-            Sign in with Microsoft
-          </SubmitButton>
-        </form>
-      )}
+      <form action={signInWithMicrosoft}>
+        <input type="hidden" name="next" value={next} />
+        <SubmitButton className="auth-button-microsoft">
+          <span className="auth-ms-logo" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+            <span />
+          </span>
+          Sign in with Microsoft
+        </SubmitButton>
+      </form>
 
       <div className="auth-divider">or</div>
 
