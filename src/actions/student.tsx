@@ -1,7 +1,6 @@
 "use server";
 
-import { CURRENT_STUDENT_ID } from "@/lib/currentStudent";
-import { getStudent } from "@/lib/ssot";
+import { assertUser } from "@/lib/auth/guards";
 import { getClubsFor, type StudentClub } from "@/lib/studentClubs";
 
 export type { StudentClub } from "@/lib/studentClubs";
@@ -18,18 +17,14 @@ export type CurrentStudent = {
 //                                         Read                                         //
 //--------------------------------------------------------------------------------------//
 
-// The signed-in student from hse-ssot, or null when hse-ssot has no such student.
-export const getCurrentStudent = async (): Promise<CurrentStudent | null> => {
-  const student = await getStudent(CURRENT_STUDENT_ID);
-  if (!student) return null;
-
-  return {
-    studentId: student.studentId,
-    fName: student.fName,
-    lName: student.lName,
-    gradClass: student.gradClass,
-  };
+// The signed-in student (from hse-ssot, looked up at sign-in).
+export const getCurrentStudent = async (): Promise<CurrentStudent> => {
+  const user = await assertUser("student");
+  return { studentId: user.studentId, fName: user.fName, lName: user.lName, gradClass: user.gradClass };
 };
 
 // The signed-in student's active clubs, for My Clubs on Student Home.
-export const getMyClubs = async (): Promise<StudentClub[]> => getClubsFor(CURRENT_STUDENT_ID);
+export const getMyClubs = async (): Promise<StudentClub[]> => {
+  const user = await assertUser("student");
+  return getClubsFor(user.studentId);
+};

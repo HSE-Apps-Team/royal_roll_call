@@ -1,6 +1,8 @@
 "use server";
 
 import { getStudentEvents, type StudentEventRecord } from "@/actions/events";
+import { assertUser, NotAllowedError } from "@/lib/auth/guards";
+import { canLookUpStudent, lookupClubIds, membersOfClubs } from "@/lib/lookupScope";
 import { getAllStudents } from "@/lib/ssot";
 import { getClubsFor, type StudentClub } from "@/lib/studentClubs";
 
@@ -27,30 +29,43 @@ export type StudentLookupDetail = {
 //--------------------------------------------------------------------------------------//
 
 // Every student in the school, students who left included, by last name then first name.
-// TODO: check the session is staff or admin once auth is added
+// External staff only get the members (active or not) of the clubs they are assigned to.
 export const getStudentIndex = async (): Promise<StudentIndexEntry[]> => {
-  const students = await getAllStudents();
+  const user = await assertUser("admin", "staff", "external");
+  const clubIds = await lookupClubIds(user);
 
-  return students.map((s) => ({
-    studentId: s.studentId,
-    fName: s.fName,
-    lName: s.lName,
-    email: s.email,
-    gradClass: s.gradClass,
-    active: s.active,
-  }));
+  const [students, allowed] = await Promise.all([
+    getAllStudents(),
+    clubIds === null ? Promise.resolve(null) : membersOfClubs(clubIds),
+  ]);
+
+  return students
+    .filter((s) => allowed === null || allowed.has(s.studentId))
+    .map((s) => ({
+      studentId: s.studentId,
+      fName: s.fName,
+      lName: s.lName,
+      email: s.email,
+      gradClass: s.gradClass,
+      active: s.active,
+    }));
 };
 
-// Every club involvement, not just the clubs the staff member sponsors.
-// TODO: check the session is staff or admin once auth is added
+// Every club involvement, not just the clubs the staff member sponsors. External staff only
+// see students in their assigned clubs, and only those clubs' memberships and events.
 export const getStudentLookupDetail = async (studentId: number): Promise<StudentLookupDetail> => {
+  const user = await assertUser("admin", "staff", "external");
+  const clubIds = await lookupClubIds(user);
+  if (!(await canLookUpStudent(clubIds, studentId))) throw new NotAllowedError();
+
   const [clubs, events] = await Promise.all([
     getClubsFor(studentId, { includeInactive: true }),
+    // getStudentEvents applies the same external staff limit to events
     getStudentEvents(studentId),
   ]);
 
   return {
-    clubs,
+    clubs: clubIds === null ? clubs : clubs.filter((c) => clubIds.has(c.clubId)),
     events: events.map((e) => ({
       eventId: e.eventId,
       clubName: e.clubName,

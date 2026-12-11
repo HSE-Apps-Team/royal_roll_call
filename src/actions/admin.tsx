@@ -1,7 +1,6 @@
 "use server";
 
-import { findSchoolAdminByEmail } from "@/lib/ssot";
-import { CURRENT_ADMIN_EMAIL } from "@/lib/currentAdmin";
+import { assertUser } from "@/lib/auth/guards";
 
 export type CurrentAdmin = {
   adminId: string;
@@ -14,9 +13,7 @@ export type CurrentAdmin = {
 //--------------------------------------------------------------------------------------//
 
 // Roll Call's admins are the school admins in hse-ssot (school_admin_data)
-export const getCurrentAdmin = async (): Promise<CurrentAdmin | null> => {
-  const admin = await findSchoolAdminByEmail(CURRENT_ADMIN_EMAIL);
-  if (!admin) return null;
-
-  return { adminId: admin.adminId, fName: admin.fName, lName: admin.lName };
+export const getCurrentAdmin = async (): Promise<CurrentAdmin> => {
+  const user = await assertUser("admin");
+  return { adminId: user.adminId, fName: user.fName, lName: user.lName };
 };

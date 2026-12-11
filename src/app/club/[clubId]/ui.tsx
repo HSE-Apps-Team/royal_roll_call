@@ -21,12 +21,10 @@ type ClubOverviewUIProps = {
   role: ClubRole;
 };
 
-// TODO: Export is not built yet, so that button 404s for now
 const QUICK_ACTIONS: { label: string; icon: string; section: ClubSection }[] = [
   { label: "Plan An Event", icon: "calendar-plus", section: "events" },
   { label: "Manage Members", icon: "person-lines-fill", section: "members" },
   { label: "Member Groups", icon: "people", section: "groups" },
-  { label: "Export Data", icon: "download", section: "export" },
 ];
 
 // "10:00 AM to 12:00 PM · Room C120", plus how many other times the event has

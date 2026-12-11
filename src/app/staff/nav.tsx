@@ -12,16 +12,19 @@ const STAFF_ITEMS: SideNavItem[] = [
 
 type StaffNavUIProps = {
   user: SideNavUser | null;
+  /** External staff (coaches etc.) only get Home and Look Up, no All Clubs. */
+  external: boolean;
 };
 
-export default function StaffNavUI({ user }: StaffNavUIProps) {
+export default function StaffNavUI({ user, external }: StaffNavUIProps) {
   const pathname = usePathname();
-  const section = STAFF_ITEMS.find((item) => item.href === pathname)?.value;
+  const items = external ? STAFF_ITEMS.filter((item) => item.value !== "clubs") : STAFF_ITEMS;
+  const section = items.find((item) => item.href === pathname)?.value;
 
   return (
     <>
-      <SideNav items={STAFF_ITEMS} value={section} user={user} />
-      <MobileNav items={STAFF_ITEMS} value={section} user={user} />
+      <SideNav items={items} value={section} user={user} />
+      <MobileNav items={items} value={section} user={user} />
     </>
   );
 }

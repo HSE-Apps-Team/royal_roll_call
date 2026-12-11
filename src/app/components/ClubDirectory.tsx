@@ -7,15 +7,10 @@ import SectionHead from "./sectionHead";
 import ClubCard from "./clubCard";
 import Badge from "./badge";
 import EmptyState from "./emptyState";
-import CreateClubDialog from "./CreateClubDialog";
-import AssignStaffDialog from "./AssignStaffDialog";
 import ConfirmDialog from "./ConfirmDialog";
 import "../css/staff.css";
 import { plural } from "@/lib/plural";
 import { fullName, type PersonName } from "@/lib/personName";
-
-/** A staff member; `id` is passed back in the callbacks. */
-export type DirectoryStaff = PersonName & { id: number };
 
 export type DirectoryClub = {
   id: number;
@@ -23,86 +18,52 @@ export type DirectoryClub = {
   /** Bootstrap Icons name without the `bi-` prefix. */
   icon: string;
   members: number;
-  staff: DirectoryStaff[];
+  staff: PersonName[];
+  /** The viewer may open the panel, manage staff and delete this club (admin, or assigned HSE staff). */
+  canManage: boolean;
+  /** HSE staff not yet assigned: show Join As Staff. */
+  canJoin: boolean;
 };
 
 type ClubDirectoryProps = {
-  clubs?: DirectoryClub[];
-  /** Every staff member, offered in the Create Club and Assign Staff dialogs. */
-  allStaff?: DirectoryStaff[];
-  /** Return an error message to keep the dialog open and show it under Club Name. */
-  onCreateClub?: (values: { name: string; staffId: number | null }) => CreateResult | Promise<CreateResult>;
-  onAddStaff?: (clubId: number, staffId: number) => void;
-  onRemoveStaff?: (clubId: number, staffId: number) => void;
-  /** Admin only: shows a Delete Club button on each card and the confirm dialog. */
-  onDeleteClub?: (clubId: number) => void;
-  /** Admin only: shows a Club Executive Panel button first on each card. */
-  onOpenPanel?: (clubId: number) => void;
-  /** Builds a link for the panel button when no onOpenPanel is given. */
-  panelHref?: (clubId: number) => string;
-  query?: string;
-  onQueryChange?: (query: string) => void;
+  clubs: DirectoryClub[];
+  onCreateClick: () => void;
+  onJoin: (clubId: number) => void;
+  onManageStaff: (clubId: number) => void;
+  onDeleteClub: (clubId: number) => void;
+  panelHref: (clubId: number) => string;
+  /** Sort the viewer's own clubs first (HSE staff). */
+  mineFirst?: boolean;
   className?: string;
 };
 
-type CreateResult = string | null | void;
-
-const IROH = { id: 1, fName: "Iroh", lName: "Bennett" };
-const TOM = { id: 2, fName: "Tom", lName: "Brooks" };
-const DAVID = { id: 3, fName: "David", lName: "Chen" };
-const LINH = { id: 4, fName: "Linh", lName: "Nguyen" };
-const CHIDI = { id: 5, fName: "Chidi", lName: "Okafor" };
-const PRIYA = { id: 6, fName: "Priya", lName: "Patel" };
-
-const DEFAULT_CLUBS: DirectoryClub[] = [
-  { id: 1, name: "Key Club", icon: "heart", members: 64, staff: [TOM, PRIYA] },
-  { id: 2, name: "Art Club", icon: "palette", members: 41, staff: [DAVID] },
-  { id: 3, name: "Robotics Club", icon: "gear", members: 28, staff: [CHIDI] },
-  { id: 4, name: "National Honor Society", icon: "award", members: 120, staff: [IROH, LINH] },
-  { id: 5, name: "Spanish Honor Society", icon: "translate", members: 52, staff: [LINH] },
-  { id: 6, name: "Student Council", icon: "megaphone", members: 86, staff: [IROH] },
-  { id: 7, name: "Chess Club", icon: "puzzle", members: 19, staff: [] },
-];
-
-const DEFAULT_STAFF: DirectoryStaff[] = [IROH, TOM, DAVID, LINH, CHIDI, PRIYA];
-
-// The dialogs pass back the same staff objects they were given, so the id is still on them
-const idOf = (staff: PersonName) => (staff as DirectoryStaff).id;
-
+// The All Clubs grid. What each card offers depends on the viewer (see AllClubsView).
 export default function ClubDirectory({
-  clubs = DEFAULT_CLUBS,
-  allStaff = DEFAULT_STAFF,
-  onCreateClub,
-  onAddStaff,
-  onRemoveStaff,
+  clubs,
+  onCreateClick,
+  onJoin,
+  onManageStaff,
   onDeleteClub,
-  onOpenPanel,
   panelHref,
-  query,
-  onQueryChange,
+  mineFirst = false,
   className = "",
 }: ClubDirectoryProps) {
-  const [innerQuery, setInnerQuery] = useState("");
-  const [creating, setCreating] = useState(false);
-  const [assigning, setAssigning] = useState<number | null>(null);
+  const [query, setQuery] = useState("");
   const [deleting, setDeleting] = useState<DirectoryClub | null>(null);
 
-  const q = query ?? innerQuery;
-  const shown = clubs.filter((c) => c.name.toLowerCase().includes(q.trim().toLowerCase()));
-  const assignClub = clubs.find((c) => c.id === assigning);
+  const q = query.trim().toLowerCase();
+  const matching = clubs.filter((c) => c.name.toLowerCase().includes(q));
+  const shown = mineFirst ? [...matching].sort((a, b) => Number(b.canManage) - Number(a.canManage)) : matching;
 
   return (
     <div className={`staff-directory ${className}`.trim()}>
       {/* Search and create */}
       <FilterBar
         searchPlaceholder="Search Clubs"
-        searchValue={q}
-        onSearchChange={(value) => {
-          setInnerQuery(value);
-          onQueryChange?.(value);
-        }}
+        searchValue={query}
+        onSearchChange={setQuery}
         actions={
-          <SaveButton variant="danger" icon="plus-circle" onClick={() => setCreating(true)}>
+          <SaveButton variant="danger" icon="plus-circle" onClick={onCreateClick}>
             Create Club
           </SaveButton>
         }
@@ -111,7 +72,7 @@ export default function ClubDirectory({
       {/* Count */}
       <SectionHead className="staff-directory-count">
         {plural(clubs.length, "Club")}
-        {q.trim() ? ` · ${shown.length} Shown` : ""}
+        {q ? ` · ${shown.length} Shown` : ""}
       </SectionHead>
 
       {/* Cards */}
@@ -124,31 +85,23 @@ export default function ClubDirectory({
               icon={c.icon}
               meta={plural(c.members, "Member")}
               actions={
-                <>
-                  {(onOpenPanel || panelHref) && (
-                    <SaveButton
-                      size="sm"
-                      icon="box-arrow-up-right"
-                      onClick={onOpenPanel ? () => onOpenPanel(c.id) : undefined}
-                      href={panelHref?.(c.id)}
-                    >
-                      Club Executive Panel
+                c.canManage ? (
+                  <>
+                    <SaveButton size="sm" icon="box-arrow-up-right" href={panelHref(c.id)}>
+                      Open Club Panel
                     </SaveButton>
-                  )}
-                  <SaveButton
-                    size="sm"
-                    variant="secondary"
-                    icon="person-plus"
-                    onClick={() => setAssigning(c.id)}
-                  >
-                    Assign Staff
-                  </SaveButton>
-                  {onDeleteClub && (
+                    <SaveButton size="sm" variant="secondary" icon="person-gear" onClick={() => onManageStaff(c.id)}>
+                      Manage Staff
+                    </SaveButton>
                     <SaveButton size="sm" variant="danger" icon="trash" onClick={() => setDeleting(c)}>
                       Delete Club
                     </SaveButton>
-                  )}
-                </>
+                  </>
+                ) : c.canJoin ? (
+                  <SaveButton size="sm" variant="secondary" icon="person-plus" onClick={() => onJoin(c.id)}>
+                    Join As Staff
+                  </SaveButton>
+                ) : null
               }
             >
               <span className="staff-card-label">Staff</span>
@@ -163,32 +116,10 @@ export default function ClubDirectory({
           ))}
         </div>
       ) : (
-        <EmptyState message="No clubs match your search." />
+        <EmptyState message={clubs.length === 0 ? "No clubs yet. Create the first one." : "No clubs match your search."} />
       )}
 
-      {/* Dialogs */}
-      {creating && (
-        <CreateClubDialog
-          staffOptions={allStaff}
-          onClose={() => setCreating(false)}
-          onCreate={async ({ name, staff }) => {
-            const error = await onCreateClub?.({ name, staffId: staff ? idOf(staff) : null });
-            if (!error) setCreating(false);
-            return error;
-          }}
-        />
-      )}
-      {assignClub && (
-        <AssignStaffDialog
-          clubName={assignClub.name}
-          assigned={assignClub.staff}
-          allStaff={allStaff}
-          onAdd={(staff) => onAddStaff?.(assignClub.id, idOf(staff))}
-          onRemove={(staff) => onRemoveStaff?.(assignClub.id, idOf(staff))}
-          onClose={() => setAssigning(null)}
-        />
-      )}
-      {deleting && onDeleteClub && (
+      {deleting && (
         <ConfirmDialog
           message={`Delete ${deleting.name}? It disappears from every list, and its attendance history stays on student records.`}
           onClose={() => setDeleting(null)}

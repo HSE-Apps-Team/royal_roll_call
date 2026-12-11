@@ -1,7 +1,7 @@
 import { Suspense } from "react";
-import { connection } from "next/server";
 import StaffNavUI from "./nav";
 import { getCurrentStaff } from "@/actions/staff";
+import { requireUser } from "@/lib/auth/guards";
 import "../css/shell.css";
 
 export default function StaffLayout({ children }: LayoutProps<"/staff">) {
@@ -20,9 +20,14 @@ export default function StaffLayout({ children }: LayoutProps<"/staff">) {
 }
 
 async function StaffNavLoader() {
-  // TODO: reading the session makes this request-time once auth is added
-  await connection();
+  // HSE staff and external staff; admins and students go to their own home
+  await requireUser("staff", "external");
   const staff = await getCurrentStaff();
 
-  return <StaffNavUI user={staff ? { fName: staff.fName, lName: staff.lName, role: "Staff" } : null} />;
+  return (
+    <StaffNavUI
+      external={staff.external}
+      user={{ fName: staff.fName, lName: staff.lName, role: staff.external ? "External Staff" : "Staff" }}
+    />
+  );
 }

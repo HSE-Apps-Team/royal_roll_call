@@ -6,6 +6,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import royalRollCallLogo from "../assets/logo.png";
+import LogoutButton from "./logoutButton";
 import "../css/shell.css";
 import { fullName, initials, type PersonName } from "@/lib/personName";
 
@@ -285,6 +286,9 @@ export default function SideNav({
                   {userContent}
                 </div>
               ))}
+
+            {/* Signed in: Log Out under the user block */}
+            {user && <LogoutButton />}
           </div>
         )}
       </nav>

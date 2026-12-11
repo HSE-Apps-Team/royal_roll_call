@@ -2,8 +2,9 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import EventAttendanceUI from "./ui";
-import { getClubConfigById } from "@/actions/club";
+import { getClubName } from "@/actions/club";
 import { getClubEvent } from "@/actions/events";
+import { requireClubAccess } from "@/lib/auth/guards";
 import { schoolToday } from "@/lib/schoolDate";
 
 export default function EventAttendancePage({ params }: PageProps<"/club/[clubId]/events/[eventId]">) {
@@ -20,9 +21,10 @@ async function EventAttendanceLoader({ params }: { params: Promise<{ clubId: str
   const clubId = Number(clubParam);
   const eventId = Number(eventParam);
   if (!Number.isInteger(clubId) || !Number.isInteger(eventId)) notFound();
+  await requireClubAccess(clubId, "events");
 
-  const [club, event] = await Promise.all([getClubConfigById(clubId), getClubEvent(clubId, eventId)]);
-  if (!club || !event) notFound();
+  const [clubName, event] = await Promise.all([getClubName(clubId), getClubEvent(clubId, eventId)]);
+  if (clubName === null || !event) notFound();
 
-  return <EventAttendanceUI clubId={clubId} clubName={club.clubName} event={event} today={schoolToday()} />;
+  return <EventAttendanceUI clubId={clubId} clubName={clubName} event={event} today={schoolToday()} />;
 }

@@ -14,6 +14,7 @@ import {
   type SideNavItem,
   type SideNavUser,
 } from "./sideNav";
+import LogoutButton from "./logoutButton";
 import "../css/shell.css";
 import "../css/mobile-nav.css";
 import { fullName, initials } from "@/lib/personName";
@@ -165,6 +166,9 @@ export default function MobileNav({
                   </span>
                 </div>
               ))}
+
+            {/* Signed in: Log Out under the user block */}
+            {user && <LogoutButton />}
           </div>
         )}
       </nav>

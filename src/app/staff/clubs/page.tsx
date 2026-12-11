@@ -1,7 +1,7 @@
 import { Suspense } from "react";
-import { connection } from "next/server";
 import AllClubsView from "@/app/components/allClubsView";
-import { getAllClubs, getAllStaff } from "@/actions/clubDirectory";
+import { getAllClubs } from "@/actions/clubDirectory";
+import { requireUser } from "@/lib/auth/guards";
 
 export default function AllClubsPage() {
   return (
@@ -12,9 +12,9 @@ export default function AllClubsPage() {
 }
 
 async function AllClubsLoader() {
-  // TODO: reading the session makes this request-time once auth is added
-  await connection();
-  const [clubs, staff] = await Promise.all([getAllClubs(), getAllStaff()]);
+  // HSE staff only: external staff are sent back to their home
+  const user = await requireUser("staff");
+  const clubs = await getAllClubs();
 
-  return <AllClubsView clubs={clubs} staff={staff} />;
+  return <AllClubsView clubs={clubs} needsStaffId={user.staffId === null} />;
 }

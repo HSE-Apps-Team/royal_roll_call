@@ -3,8 +3,9 @@
 import { db } from "@/db";
 import { studentClubMembership } from "@/db/schema";
 import { and, count, eq, sql } from "drizzle-orm";
-import { getClubConfigById } from "@/actions/club";
+import { getClubName } from "@/actions/club";
 import { getClubEvents, type ClubEventSummary } from "@/actions/events";
+import { assertClubAccess } from "@/lib/auth/guards";
 import { schoolToday } from "@/lib/schoolDate";
 
 export type ClubOverview = {
@@ -34,10 +35,11 @@ const RECENT_EVENTS = 5;
 
 // Everything the club panel Overview shows. Null when the club does not exist.
 export const getClubOverview = async (clubId: number): Promise<ClubOverview | null> => {
+  await assertClubAccess(clubId, { section: "overview" });
   const today = schoolToday();
 
-  const [club, events, [members]] = await Promise.all([
-    getClubConfigById(clubId),
+  const [clubName, events, [members]] = await Promise.all([
+    getClubName(clubId),
     getClubEvents(clubId),
     db
       .select({ total: count() })
@@ -49,7 +51,7 @@ export const getClubOverview = async (clubId: number): Promise<ClubOverview | nu
         ),
       ),
   ]);
-  if (!club) return null;
+  if (clubName === null) return null;
 
   const comingEvents = events.filter((e) => e.date >= today);
   // Events are soonest first, so the last few past ones are the most recent
@@ -58,7 +60,7 @@ export const getClubOverview = async (clubId: number): Promise<ClubOverview | nu
   const attended = recent.reduce((sum, e) => sum + e.counts.Present + e.counts.Late, 0);
 
   return {
-    clubName: club.clubName,
+    clubName,
     members: members?.total ?? 0,
     upcomingCount: comingEvents.length,
     recentAttendance: recent.length > 0 ? { attended, expected, events: recent.length } : null,

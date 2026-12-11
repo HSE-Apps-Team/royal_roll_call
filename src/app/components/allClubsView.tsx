@@ -1,50 +1,92 @@
 "use client";
 
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import PageTitle from "./pageTitle";
-import ClubDirectory, { type DirectoryStaff } from "./ClubDirectory";
+import ClubDirectory from "./ClubDirectory";
+import CreateClubDialog from "./CreateClubDialog";
+import StaffIdDialog from "./StaffIdDialog";
+import ManageClubStaffDialog from "./ManageClubStaffDialog";
 import "../css/staff.css";
 import { useToast } from "../context/ToastContext";
-import {
-  addStaffToClub,
-  createClub,
-  deleteClub,
-  removeStaffFromClub,
-  type DirectoryClubRow,
-  type StaffMember,
-} from "@/actions/clubDirectory";
+import { assignMyselfToClub, createClub, deleteClub } from "@/actions/clubStaff";
+import type { DirectoryClubRow, StaffMember } from "@/actions/clubDirectory";
 
 // TODO: show each club's logo once logos are uploaded; clubs have no icon of their own
 const CLUB_ICON = "people";
 
 type AllClubsViewProps = {
   clubs: DirectoryClubRow[];
-  staff: StaffMember[];
-  /** Admin: adds Club Executive Panel and Delete Club to every card. Staff can do everything else. */
+  /** Admins: every staff member, for direct assignment in Manage Staff. */
+  staff?: StaffMember[];
   admin?: boolean;
+  /** HSE staff who haven't entered their staff ID yet; asked once on their first join or create. */
+  needsStaffId?: boolean;
 };
 
-const toDirectoryStaff = (s: StaffMember): DirectoryStaff => ({ id: s.staffId, fName: s.fName, lName: s.lName });
+/** Something waiting on the one-time staff ID. */
+type Pending = { kind: "join"; clubId: number; clubName: string } | { kind: "create"; name: string };
 
-/** The All Clubs page body for staff and admins, wired to the club directory actions. */
-export default function AllClubsView({ clubs, staff, admin = false }: AllClubsViewProps) {
+/**
+ * All Clubs. Admins manage every club. HSE staff join clubs themselves ("Join As Staff"), and for
+ * clubs they're assigned to can open the panel, add external staff and delete the club.
+ */
+export default function AllClubsView({ clubs, staff = [], admin = false, needsStaffId = false }: AllClubsViewProps) {
+  const router = useRouter();
   const { showToast } = useToast();
+  const [creating, setCreating] = useState(false);
+  const [managing, setManaging] = useState<number | null>(null);
+  const [pending, setPending] = useState<Pending | null>(null);
 
-  // The actions refresh the page, so the cards and the open dialog get the new data from props
-  const run = async (action: () => Promise<{ success: boolean }>, failMessage: string, doneMessage?: string) => {
-    try {
-      const result = await action();
-      if (!result.success) throw new Error("Action failed");
-      if (doneMessage) showToast(doneMessage, "success");
-    } catch {
-      showToast(failMessage, "danger");
+  const managedClub = clubs.find((c) => c.clubId === managing);
+
+  async function join(clubId: number, staffId?: string): Promise<string | null> {
+    const clubName = clubs.find((c) => c.clubId === clubId)?.clubName ?? "this club";
+    if (needsStaffId && !staffId) {
+      setPending({ kind: "join", clubId, clubName });
+      return null;
     }
-  };
+    const result = await assignMyselfToClub(clubId, staffId);
+    if (!result.success) {
+      if (result.needsStaffId && !staffId) setPending({ kind: "join", clubId, clubName });
+      else if (!staffId) showToast(result.error, "danger");
+      return result.error;
+    }
+    setPending(null);
+    showToast(result.message ?? "Joined.", "success");
+    return null;
+  }
+
+  async function create(name: string, staffId?: string): Promise<string | null> {
+    if (!admin && needsStaffId && !staffId) {
+      setCreating(false);
+      setPending({ kind: "create", name });
+      return null;
+    }
+    const result = await createClub(name, staffId);
+    if (!result.success) {
+      if (result.needsStaffId && !staffId) {
+        setCreating(false);
+        setPending({ kind: "create", name });
+        return null;
+      }
+      return result.error;
+    }
+    setCreating(false);
+    setPending(null);
+    showToast(result.message ?? `${name} created.`, "success");
+    return null;
+  }
 
   return (
     <div className="all-clubs">
       <PageTitle
         align="left"
-        subtitle={admin ? "Create, assign staff to and delete clubs." : "Create clubs and assign staff to them."}
+        subtitle={
+          admin
+            ? "Create clubs, manage their staff, and delete clubs."
+            : "Join the clubs you run as staff. Once you're on a club, you can add coaches and other outside staff to it."
+        }
         style={{ margin: 0 }}
       >
         All Clubs
@@ -56,34 +98,54 @@ export default function AllClubsView({ clubs, staff, admin = false }: AllClubsVi
           name: c.clubName,
           icon: CLUB_ICON,
           members: c.members,
-          staff: c.staff.map(toDirectoryStaff),
+          staff: c.staff,
+          canManage: admin || c.mine,
+          canJoin: !admin && !c.mine,
         }))}
-        allStaff={staff.map(toDirectoryStaff)}
-        onCreateClub={async ({ name, staffId }) => {
+        mineFirst={!admin}
+        onCreateClick={() => setCreating(true)}
+        onJoin={(clubId) => join(clubId)}
+        onManageStaff={setManaging}
+        onDeleteClub={async (clubId) => {
+          const name = clubs.find((c) => c.clubId === clubId)?.clubName ?? "Club";
           try {
-            const result = await createClub(name, staffId);
-            if (!result.success) return result.error;
-            showToast(`${name} created.`, "success");
+            await deleteClub(clubId);
+            showToast(`${name} deleted.`, "success");
           } catch {
-            return "Could not create the club. Please try again.";
+            showToast("Could not delete the club.", "danger");
           }
         }}
-        onAddStaff={(clubId, staffId) =>
-          run(() => addStaffToClub(clubId, staffId), "Could not assign that staff member.")
-        }
-        onRemoveStaff={(clubId, staffId) =>
-          run(() => removeStaffFromClub(clubId, staffId), "Could not remove that staff member.")
-        }
-        panelHref={admin ? (clubId) => `/club/${clubId}` : undefined}
-        onDeleteClub={
-          admin
-            ? (clubId) => {
-                const name = clubs.find((c) => c.clubId === clubId)?.clubName ?? "Club";
-                run(() => deleteClub(clubId), "Could not delete the club.", `${name} deleted.`);
-              }
-            : undefined
-        }
+        panelHref={(clubId) => `/club/${clubId}`}
       />
+
+      {creating && (
+        <CreateClubDialog
+          hint={admin ? "Assign staff afterward with Manage Staff." : "You'll be assigned to it as staff."}
+          onClose={() => setCreating(false)}
+          onCreate={(name) => create(name)}
+        />
+      )}
+
+      {pending && (
+        <StaffIdDialog
+          actionLabel={pending.kind === "join" ? `join ${pending.clubName}` : `create ${pending.name}`}
+          onClose={() => setPending(null)}
+          onSubmit={async (staffId) => {
+            const error = pending.kind === "join" ? await join(pending.clubId, staffId) : await create(pending.name, staffId);
+            if (!error) router.refresh();
+            return error;
+          }}
+        />
+      )}
+
+      {managedClub && (
+        <ManageClubStaffDialog
+          clubId={managedClub.clubId}
+          clubName={managedClub.clubName}
+          allStaff={admin ? staff : undefined}
+          onClose={() => setManaging(null)}
+        />
+      )}
     </div>
   );
 }

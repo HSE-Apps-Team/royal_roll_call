@@ -2,8 +2,9 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import EventsUI from "./ui";
-import { getClubConfigById } from "@/actions/club";
+import { getClubName } from "@/actions/club";
 import { getClubEvents, getEventGroupOptions } from "@/actions/events";
+import { requireClubAccess } from "@/lib/auth/guards";
 import { schoolToday } from "@/lib/schoolDate";
 
 export default function EventsPage({ params, searchParams }: PageProps<"/club/[clubId]/events">) {
@@ -24,22 +25,23 @@ async function EventsLoader({
   await connection();
   const clubId = Number((await params).clubId);
   if (!Number.isInteger(clubId)) notFound();
+  await requireClubAccess(clubId, "events");
 
   // ?edit=12 opens that event's Edit Event dialog (the attendance page's Edit Event button)
   const edit = (await searchParams).edit;
   const editId = Number(Array.isArray(edit) ? edit[0] : edit);
 
-  const [club, events, groups] = await Promise.all([
-    getClubConfigById(clubId),
+  const [clubName, events, groups] = await Promise.all([
+    getClubName(clubId),
     getClubEvents(clubId),
     getEventGroupOptions(clubId),
   ]);
-  if (!club) notFound();
+  if (clubName === null) notFound();
 
   return (
     <EventsUI
       clubId={clubId}
-      clubName={club.clubName}
+      clubName={clubName}
       events={events}
       groups={groups}
       today={schoolToday()}

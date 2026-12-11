@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { clubMemberGroups, studentClubGroupAssignment, studentClubMembership } from "@/db/schema";
 import { and, eq, inArray } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
+import { assertClubAccess } from "@/lib/auth/guards";
 import { checkCurrentStudents } from "@/lib/ssot";
 
 export type MemberGroup = {
@@ -25,6 +26,7 @@ const clubGroupIds = (clubId: number) =>
 //--------------------------------------------------------------------------------------//
 
 export const getMemberGroups = async (clubId: number): Promise<MemberGroup[]> => {
+  await assertClubAccess(clubId, { section: "groups" });
   const [groups, studentLinks] = await Promise.all([
     db
       .select()
@@ -55,6 +57,7 @@ export const saveMemberGroups = async (
   groups: MemberGroup[],
   deletedIds: number[],
 ): Promise<{ success: true; groups: MemberGroup[] } | { success: false; error: string }> => {
+  await assertClubAccess(clubId, { section: "groups", staffOnly: true });
   const cleaned = groups.map((g) => ({
     ...g,
     groupName: g.groupName.trim().replace(/\s+/g, " "),

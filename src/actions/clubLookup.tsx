@@ -1,8 +1,9 @@
 "use server";
 
-import { getClubConfigById } from "@/actions/club";
+import { getClubName } from "@/actions/club";
 import { getClubMembers } from "@/actions/members";
 import { getClubAttendanceByStudent, type StudentEventRecord } from "@/actions/events";
+import { assertClubAccess } from "@/lib/auth/guards";
 
 /** One member, active or not, on the club's Look Up Students page. */
 export type ClubLookupStudent = {
@@ -31,15 +32,16 @@ export type ClubLookup = {
 
 // Every member, inactive ones included, sorted by last name then first name.
 export const getClubLookup = async (clubId: number): Promise<ClubLookup | null> => {
-  const [club, members, attendance] = await Promise.all([
-    getClubConfigById(clubId),
+  await assertClubAccess(clubId, { section: "lookup" });
+  const [clubName, members, attendance] = await Promise.all([
+    getClubName(clubId),
     getClubMembers(clubId),
     getClubAttendanceByStudent(clubId),
   ]);
-  if (!club) return null;
+  if (clubName === null) return null;
 
   return {
-    clubName: club.clubName,
+    clubName,
     students: members.map((m) => ({
       studentId: m.studentId,
       isActive: m.isActive,

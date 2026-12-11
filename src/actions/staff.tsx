@@ -1,12 +1,14 @@
 "use server";
 
 import { db } from "@/db";
-import { clubData, clubStaffAssignment, staffUserData, studentClubMembership } from "@/db/schema";
+import { clubData, clubStaffAssignment, studentClubMembership } from "@/db/schema";
 import { and, count, eq, inArray, sql } from "drizzle-orm";
-import { CURRENT_STAFF_ID } from "@/lib/currentStaff";
+import { assertUser } from "@/lib/auth/guards";
 
 export type CurrentStaff = {
-  staffId: number;
+  /** Null for HSE staff who haven't joined a club yet. */
+  staffId: number | null;
+  external: boolean;
   fName: string;
   lName: string;
 };
@@ -23,20 +25,21 @@ export type StaffClub = {
 //                                         Read                                         //
 //--------------------------------------------------------------------------------------//
 
-export const getCurrentStaff = async (): Promise<CurrentStaff | null> => {
-  const [staff] = await db.select().from(staffUserData).where(eq(staffUserData.staffId, CURRENT_STAFF_ID));
-  if (!staff) return null;
-
-  return { staffId: staff.staffId, fName: staff.fName ?? "", lName: staff.lName ?? "" };
+export const getCurrentStaff = async (): Promise<CurrentStaff> => {
+  const user = await assertUser("staff", "external");
+  return { staffId: user.staffId, external: user.kind === "external", fName: user.fName, lName: user.lName };
 };
 
 // The clubs this staff member is assigned to, with each club's active member count.
 export const getMyStaffClubs = async (): Promise<StaffClub[]> => {
+  const { staffId } = await assertUser("staff", "external");
+  if (staffId === null) return [];
+
   const clubs = await db
     .select({ clubId: clubData.clubId, clubName: clubData.clubName })
     .from(clubStaffAssignment)
     .innerJoin(clubData, eq(clubData.clubId, clubStaffAssignment.clubId))
-    .where(and(eq(clubStaffAssignment.staffId, CURRENT_STAFF_ID), eq(clubData.isDeleted, false)))
+    .where(and(eq(clubStaffAssignment.staffId, staffId), eq(clubData.isDeleted, false)))
     .orderBy(clubData.clubName);
   if (clubs.length === 0) return [];
 

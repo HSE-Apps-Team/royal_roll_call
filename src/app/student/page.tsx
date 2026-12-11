@@ -1,8 +1,8 @@
 import { Suspense } from "react";
-import { connection } from "next/server";
 import StudentHomeUI from "./ui";
 import { getCurrentStudent, getMyClubs } from "@/actions/student";
 import { getMyEvents } from "@/actions/events";
+import { requireUser } from "@/lib/auth/guards";
 import { schoolToday } from "@/lib/schoolDate";
 
 export default function StudentHomePage() {
@@ -14,8 +14,7 @@ export default function StudentHomePage() {
 }
 
 async function StudentHomeLoader() {
-  // TODO: reading the session makes this request-time once auth is added
-  await connection();
+  await requireUser("student");
   const [student, clubs, events] = await Promise.all([getCurrentStudent(), getMyClubs(), getMyEvents()]);
 
   return <StudentHomeUI student={student} clubs={clubs} events={events} today={schoolToday()} />;

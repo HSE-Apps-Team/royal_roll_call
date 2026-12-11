@@ -1,9 +1,9 @@
 import { Suspense } from "react";
-import { connection } from "next/server";
 import BannerHeader from "@/app/components/bannerHeader";
 import ClubPanelTiles from "@/app/components/clubPanelTiles";
 import "@/app/css/staff.css";
 import { getCurrentStaff, getMyStaffClubs } from "@/actions/staff";
+import { requireUser } from "@/lib/auth/guards";
 import { fullName } from "@/lib/personName";
 
 // TODO: show each club's logo once logos are uploaded; clubs have no icon of their own
@@ -18,13 +18,12 @@ export default function StaffHomePage() {
 }
 
 async function StaffHomeLoader() {
-  // TODO: reading the session makes this request-time once auth is added
-  await connection();
+  await requireUser("staff", "external");
   const [staff, clubs] = await Promise.all([getCurrentStaff(), getMyStaffClubs()]);
 
   return (
     <div className="staff-home">
-      <BannerHeader eyebrow="Staff" title={staff ? `Welcome, ${fullName(staff)}!` : "Welcome!"} />
+      <BannerHeader eyebrow={staff.external ? "Staff" : "HSE Staff"} title={`Welcome, ${fullName(staff)}!`} />
       <ClubPanelTiles
         clubs={clubs.map((c) => ({
           name: c.clubName,
@@ -32,6 +31,11 @@ async function StaffHomeLoader() {
           total: c.members,
           href: `/club/${c.clubId}`,
         }))}
+        emptyText={
+          staff.external
+            ? "You haven't been added to a club yet. Your club's HSE staff sponsor can add you."
+            : "You're not on any clubs yet. Open All Clubs and choose Join As Staff on the clubs you run."
+        }
       />
     </div>
   );
