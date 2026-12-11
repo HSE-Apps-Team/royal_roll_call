@@ -1,0 +1,106 @@
+/* ================= Admin Reports ================= */
+
+.reports-page {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+  font-family: var(--font-sans);
+}
+
+/* "Quick Reports" head with the file format */
+.reports-head {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-2);
+}
+
+.reports-head .reports-head-title {
+  flex: 1;
+  min-width: 220px;
+  margin-bottom: 0;
+  min-height: 40px;
+}
+
+.reports-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.reports-control-label {
+  font-weight: var(--fw-bold);
+  font-size: 12px;
+  letter-spacing: var(--tracking-section);
+  text-transform: uppercase;
+  color: var(--primaryBlue);
+}
+
+/* ---------------- quick reports ---------------- */
+
+.reports-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.reports-group-name {
+  padding: var(--space-1) var(--space-1) 0;
+  font-weight: var(--fw-bold);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--secondaryGray);
+}
+
+.reports-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-8);
+}
+
+@media (max-width: 900px) {
+  .reports-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.reports-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 14px var(--space-1);
+  border-bottom: 2px solid var(--secondarySilver);
+}
+
+.reports-row-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-tile);
+  background: var(--primaryBlue);
+  color: var(--white);
+  font-size: 18px;
+}
+
+.reports-row-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.reports-row-name {
+  font-weight: var(--fw-bold);
+  color: var(--primaryBlue);
+}
+
+.reports-row-desc {
+  font-size: 13px;
+  font-weight: var(--fw-semibold);
+  color: var(--secondaryGray);
+}
