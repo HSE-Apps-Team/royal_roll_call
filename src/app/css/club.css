@@ -791,19 +791,72 @@
 }
 
 /* Exec And Roles: one permission area per row */
-.club-roles-area {
+/* Exec And Roles permissions: one row per area (borderless, 2px dividers), opened to a switch per permission */
+.club-roles-areas {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--rowDivider);
 }
 
-.club-roles-area:last-child {
-  border-bottom: 0;
+.club-roles-area {
+  border-bottom: var(--border-cell) solid var(--secondarySilver);
 }
 
-.club-roles-area-detail {
-  margin: 0;
-  font-size: var(--fs-xs);
+.club-roles-area-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 4px;
+}
+
+.club-roles-area-toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.club-roles-area-toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.club-roles-area-toggle .bi {
+  color: var(--primaryBlue);
+}
+
+.club-roles-area-name {
+  font-weight: var(--fw-bold);
+  color: var(--primaryBlue);
+}
+
+.club-roles-perms {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 4px var(--space-4) 30px;
+}
+
+.club-roles-perm {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: var(--space-2) 0;
+}
+
+.club-roles-perm-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.club-roles-perm-name {
+  font-weight: var(--fw-semibold);
+  font-size: 14.5px;
+  color: var(--textBlack);
 }

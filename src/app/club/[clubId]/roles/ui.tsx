@@ -9,7 +9,7 @@ import Select from "@/app/components/select";
 import IconButton from "@/app/components/iconButton";
 import SaveButton from "@/app/components/saveButton";
 import ClubSaveBar from "@/app/components/clubSaveBar";
-import ConfirmDialog from "@/app/components/ConfirmDialog";
+import Switch from "@/app/components/switch";
 import EmptyState from "@/app/components/emptyState";
 import "@/app/css/club.css";
 import { useToast } from "@/app/context/ToastContext";
@@ -28,24 +28,12 @@ type ExecRolesUIProps = {
   grantable: PermissionKey[] | null;
 };
 
-const SEARCH_LIMIT = 6;
-
-// Each area's permissions run from least to most, so a level is "the first N of them".
-function levelOf(area: PermissionArea, perms: PermissionKey[]): string {
-  const keys = permissionsInArea(area).map((p) => p.key);
-  const on = keys.filter((k) => perms.includes(k)).length;
-  return keys.slice(0, on).every((k) => perms.includes(k)) ? String(on) : "custom";
-}
-
-function withLevel(area: PermissionArea, perms: PermissionKey[], level: number): PermissionKey[] {
-  const keys = permissionsInArea(area).map((p) => p.key);
-  return [...perms.filter((p) => !keys.includes(p)), ...keys.slice(0, level)];
-}
-
-function levelLabels(area: PermissionArea): string[] {
-  const ps = permissionsInArea(area);
-  if (ps.length === 1) return ["No Access", "Allowed"];
-  return ["No Access", ...ps.map((p, i) => (i === ps.length - 1 ? `Full Access (${p.name})` : p.name))];
+// "New Role", or "New Role 2" and so on if that name is taken
+function newRoleName(roles: ClubRole[]): string {
+  const taken = new Set(roles.map((r) => r.roleName.trim().toLowerCase()));
+  let name = "New Role";
+  for (let n = 2; taken.has(name.toLowerCase()); n++) name = `New Role ${n}`;
+  return name;
 }
 
 export default function ExecRolesUI({ clubId, clubName, initialRoles, members, grantable }: ExecRolesUIProps) {
@@ -56,8 +44,8 @@ export default function ExecRolesUI({ clubId, clubName, initialRoles, members, g
   const [saved, setSaved] = useState(initialRoles);
   const [deletedIds, setDeletedIds] = useState<number[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(initialRoles[0]?.roleId ?? null);
-  const [query, setQuery] = useState("");
-  const [pendingDelete, setPendingDelete] = useState<ClubRole | null>(null);
+  /** Permission areas opened to show their permissions one by one. */
+  const [openAreas, setOpenAreas] = useState<Set<PermissionArea>>(new Set());
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -70,13 +58,10 @@ export default function ExecRolesUI({ clubId, clubName, initialRoles, members, g
     [roles],
   );
 
-  const q = query.trim().toLowerCase();
-  const results = q
-    ? members
-        .filter((m) => m.isActive && !m.leftSchool && !m.unknownStudent)
-        .filter((m) => `${fullName(m)} ${m.studentId} ${m.email}`.toLowerCase().includes(q))
-        .slice(0, SEARCH_LIMIT)
-    : [];
+  // Active members without a role, for Assign Student To This Role (one role each)
+  const unassigned = members.filter(
+    (m) => m.isActive && !m.leftSchool && !m.unknownStudent && !roleOfStudent.has(m.studentId),
+  );
 
   const updateCurrent = (fn: (r: ClubRole) => ClubRole) => {
     if (!current) return;
@@ -85,29 +70,40 @@ export default function ExecRolesUI({ clubId, clubName, initialRoles, members, g
   };
 
   const addRole = () => {
-    const role: ClubRole = { roleId: nextTempId.current--, roleName: "", permissions: [], studentIds: [] };
+    const role: ClubRole = { roleId: nextTempId.current--, roleName: newRoleName(roles), permissions: [], studentIds: [] };
     setRoles((all) => [...all, role]);
     setSelectedId(role.roleId);
   };
 
-  // Giving a member this role takes them out of any other role (one role each)
-  const giveRole = (studentId: number) => {
-    if (!current) return;
-    setRoles((all) =>
-      all.map((r) =>
-        r.roleId === current.roleId
-          ? { ...r, studentIds: [...r.studentIds.filter((id) => id !== studentId), studentId] }
-          : { ...r, studentIds: r.studentIds.filter((id) => id !== studentId) },
-      ),
-    );
-    setQuery("");
+  const giveRole = (studentId: number) =>
+    updateCurrent((r) => ({ ...r, studentIds: [...r.studentIds.filter((id) => id !== studentId), studentId] }));
+
+  // An exec can only turn on (or off) permissions their own role has
+  const canGrant = (key: PermissionKey) => !grantable || grantable.includes(key);
+
+  const togglePermission = (key: PermissionKey, on: boolean) =>
+    updateCurrent((r) => ({
+      ...r,
+      permissions: on ? [...r.permissions.filter((k) => k !== key), key] : r.permissions.filter((k) => k !== key),
+    }));
+
+  const setArea = (area: PermissionArea, on: boolean) => {
+    const keys = permissionsInArea(area).map((p) => p.key);
+    updateCurrent((r) => ({ ...r, permissions: [...r.permissions.filter((k) => !keys.includes(k)), ...(on ? keys : [])] }));
   };
+
+  const toggleOpen = (area: PermissionArea) =>
+    setOpenAreas((open) => {
+      const next = new Set(open);
+      if (next.has(area)) next.delete(area);
+      else next.add(area);
+      return next;
+    });
 
   const deleteRole = (role: ClubRole) => {
     setRoles((all) => all.filter((r) => r.roleId !== role.roleId));
     if (role.roleId > 0) setDeletedIds((ids) => [...ids, role.roleId]);
     setSelectedId(roles.find((r) => r.roleId !== role.roleId)?.roleId ?? null);
-    setPendingDelete(null);
   };
 
   const handleSave = async () => {
@@ -145,15 +141,11 @@ export default function ExecRolesUI({ clubId, clubName, initialRoles, members, g
     if (!saved.some((r) => r.roleId === selectedId)) setSelectedId(saved[0]?.roleId ?? null);
   };
 
-  const areasSummary = (r: ClubRole) =>
-    PERMISSION_AREAS.filter((a) => permissionsInArea(a).some((p) => r.permissions.includes(p.key))).join(", ") ||
-    "Overview only";
-
   return (
     <div className="club-groups">
       <ClubSectionHeader
         title="Exec And Roles"
-        subtitle="Make roles, choose what each one can do, and give them to members. Members with a role are club execs."
+        subtitle="Create roles, choose what each role can access, and assign them to student execs."
         clubName={clubName}
         actions={
           <SaveButton size="sm" variant="secondary" icon="plus-circle" onClick={addRole}>
@@ -162,14 +154,9 @@ export default function ExecRolesUI({ clubId, clubName, initialRoles, members, g
         }
       />
 
-      <div className="club-note">
-        <i className="bi bi-info-circle" aria-hidden="true" />
-        <p>
-          Every exec can see the club Overview. Everything else depends on their role: for example, an Attendance role
-          with Events set to Take Attendance can scan IDs at events but can&apos;t create them.
-          {grantable && " You can only give out permissions your own role has."}
-        </p>
-      </div>
+      {grantable && (
+        <p className="club-muted-line">You can only give out permissions your own role has.</p>
+      )}
 
       <div className="club-groups-layout">
         {/* Role list */}
@@ -188,7 +175,7 @@ export default function ExecRolesUI({ clubId, clubName, initialRoles, members, g
               >
                 <span className="club-groups-list-name">{r.roleName || "Untitled Role"}</span>
                 <span className="club-muted-line">
-                  {plural(r.studentIds.length, "Member")} · {areasSummary(r)}
+                  {plural(r.permissions.length, "Permission")} · {plural(r.studentIds.length, "Student")}
                 </span>
               </button>
             ))
@@ -207,59 +194,82 @@ export default function ExecRolesUI({ clubId, clubName, initialRoles, members, g
                 onChange={(e) => updateCurrent((r) => ({ ...r, roleName: e.target.value }))}
                 className="club-groups-name"
               />
-              <IconButton icon="trash" label="Delete Role" onClick={() => setPendingDelete(current)} />
+              <IconButton icon="trash" label="Delete Role" onClick={() => deleteRole(current)} />
             </div>
 
-            {/* Permissions */}
+            {/* Permissions: one row per area, opened to switch permissions one by one */}
             <div className="club-groups-block">
-              <SectionHead>What This Role Can Do</SectionHead>
-              {PERMISSION_AREAS.map((area) => {
-                const level = levelOf(area, current.permissions);
-                const labels = levelLabels(area);
-                const ps = permissionsInArea(area);
-                const options = labels
-                  .map((label, i) => ({ value: String(i), label }))
-                  // An exec can only pick levels made of permissions they have
-                  .filter((o) => !grantable || ps.slice(0, Number(o.value)).every((p) => grantable.includes(p.key)) || o.value === level)
-                  .concat(level === "custom" ? [{ value: "custom", label: "Custom" }] : []);
-                const on = ps.filter((p) => current.permissions.includes(p.key));
-                return (
-                  <div key={area} className="club-roles-area">
-                    <Select
-                      label={area}
-                      options={options}
-                      value={level}
-                      onChange={(e) => {
-                        if (e.target.value === "custom") return;
-                        updateCurrent((r) => ({ ...r, permissions: withLevel(area, r.permissions, Number(e.target.value)) }));
-                      }}
-                    />
-                    <p className="club-muted-line club-roles-area-detail">
-                      {on.length === 0 ? "No access." : on.map((p) => p.description).join(" ")}
-                    </p>
-                  </div>
-                );
-              })}
+              <SectionHead>Permissions</SectionHead>
+              <div className="club-roles-areas">
+                {PERMISSION_AREAS.map((area) => {
+                  const ps = permissionsInArea(area);
+                  const on = ps.filter((p) => current.permissions.includes(p.key)).length;
+                  const open = openAreas.has(area);
+                  return (
+                    <div key={area} className="club-roles-area">
+                      <div className="club-roles-area-head">
+                        <button
+                          type="button"
+                          className="club-roles-area-toggle"
+                          aria-expanded={open}
+                          onClick={() => toggleOpen(area)}
+                        >
+                          <i className={`bi bi-chevron-${open ? "down" : "right"}`} aria-hidden="true" />
+                          <span className="club-roles-area-name">{area}</span>
+                          <span className="club-muted-line">
+                            {on} of {ps.length} Allowed
+                          </span>
+                        </button>
+                        <Switch
+                          label="Allow All"
+                          checked={on === ps.length}
+                          disabled={!ps.every((p) => canGrant(p.key))}
+                          onChange={(all) => setArea(area, all)}
+                        />
+                      </div>
+                      {open && (
+                        <div className="club-roles-perms">
+                          {ps.map((p) => (
+                            <div key={p.key} className="club-roles-perm">
+                              <div className="club-roles-perm-text">
+                                <div className="club-roles-perm-name">{p.name}</div>
+                                <div className="club-muted-line">{p.description}</div>
+                              </div>
+                              <Switch
+                                ariaLabel={p.name}
+                                checked={current.permissions.includes(p.key)}
+                                disabled={!canGrant(p.key)}
+                                onChange={(checked) => togglePermission(p.key, checked)}
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
-            {/* Members with this role */}
+            {/* Students with this role */}
             <div className="club-groups-block">
-              <SectionHead>Members With This Role</SectionHead>
+              <SectionHead>Students With This Role</SectionHead>
               {current.studentIds.length === 0 ? (
-                <p className="club-muted-line">No members have this role yet.</p>
+                <p className="club-muted-line">No students have this role.</p>
               ) : (
                 <div className="club-groups-results">
                   {current.studentIds.map((id) => {
                     const m = memberById.get(id);
+                    const name = m ? fullName(m) : `Student ${id}`;
                     return (
                       <div key={id} className="club-groups-result">
                         <span className="club-groups-result-text">
-                          <span className="club-groups-result-name">{m ? fullName(m) : `Student ${id}`}</span>
-                          <span className="club-muted-line"> · ID {id}</span>
+                          <span className="club-groups-result-name">{name}</span>
                         </span>
+                        <span className="club-muted-line">ID {id}</span>
                         <IconButton
                           icon="x-lg"
-                          label={`Take the role from ${m ? fullName(m) : id}`}
+                          label={`Take the role from ${name}`}
                           onClick={() => updateCurrent((r) => ({ ...r, studentIds: r.studentIds.filter((s) => s !== id) }))}
                         />
                       </div>
@@ -267,46 +277,14 @@ export default function ExecRolesUI({ clubId, clubName, initialRoles, members, g
                   })}
                 </div>
               )}
-
-              <Input
-                label="Give This Role To A Member"
-                placeholder="Search by name, ID or email"
-                icon="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
+              <Select
+                ariaLabel="Assign Student To This Role"
+                placeholder={unassigned.length ? "Assign Student To This Role" : "Every active member has a role"}
+                options={unassigned.map((m) => ({ value: String(m.studentId), label: `${fullName(m)} · ID ${m.studentId}` }))}
+                value=""
+                disabled={unassigned.length === 0}
+                onChange={(e) => e.target.value && giveRole(Number(e.target.value))}
               />
-              {results.length > 0 && (
-                <div className="club-groups-results">
-                  {results.map((m) => {
-                    const has = roleOfStudent.get(m.studentId);
-                    return (
-                      <div key={m.studentId} className="club-groups-result">
-                        <span className="club-groups-result-text">
-                          <span className="club-groups-result-name">{fullName(m)}</span>
-                          <span className="club-muted-line"> · ID {m.studentId}</span>
-                        </span>
-                        {has?.roleId === current.roleId ? (
-                          <span className="club-groups-result-action">Has This Role</span>
-                        ) : has ? (
-                          <span className="club-groups-result-move">
-                            <span className="club-muted-line">{has.roleName || "Untitled Role"}</span>
-                            <SaveButton size="sm" variant="secondary" icon="arrow-left-right" onClick={() => giveRole(m.studentId)}>
-                              Switch To This Role
-                            </SaveButton>
-                          </span>
-                        ) : (
-                          <SaveButton size="sm" icon="person-plus" onClick={() => giveRole(m.studentId)}>
-                            Give Role
-                          </SaveButton>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-              {q && results.length === 0 && (
-                <p className="club-muted-line">No active members match &quot;{query.trim()}&quot;.</p>
-              )}
             </div>
           </div>
         )}
@@ -320,15 +298,6 @@ export default function ExecRolesUI({ clubId, clubName, initialRoles, members, g
 
       <ClubSaveBar dirty={dirty} saving={saving} onDiscard={handleDiscard} onSave={handleSave} />
 
-      {pendingDelete && (
-        <ConfirmDialog
-          title="Delete Role"
-          message={`Delete ${pendingDelete.roleName || "this role"}? Its ${plural(pendingDelete.studentIds.length, "member")} will stop being execs. Nothing changes until you save.`}
-          confirmLabel="Delete Role"
-          onConfirm={() => deleteRole(pendingDelete)}
-          onClose={() => setPendingDelete(null)}
-        />
-      )}
     </div>
   );
 }

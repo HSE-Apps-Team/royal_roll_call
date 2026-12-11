@@ -22,6 +22,8 @@ type SelectProps = {
   onChange?: (e: React.ChangeEvent<HTMLSelectElement>) => void;
   disabled?: boolean;
   required?: boolean;
+  /** Accessible name when no visible label is shown. */
+  ariaLabel?: string;
   className?: string;
   style?: React.CSSProperties;
 };
@@ -38,6 +40,7 @@ export default function Select({
   defaultValue,
   onChange,
   disabled = false,
+  ariaLabel,
   required = false,
   className = "",
   style,
@@ -70,6 +73,7 @@ export default function Select({
           className={`select-field-control ${error ? "select-field-error" : ""}`.trim()}
           onChange={onChange}
           disabled={disabled}
+          aria-label={ariaLabel}
           required={required}
           aria-invalid={error ? true : undefined}
           aria-describedby={messageId}
