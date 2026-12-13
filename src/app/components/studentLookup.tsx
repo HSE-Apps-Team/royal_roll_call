@@ -82,9 +82,12 @@ type StudentLookupProps = {
 // A past event nobody marked counts as Absent, as on the student's own My Events page
 const pastStatus = (e: LookupEvent): AttendanceStatus => e.status ?? "Absent";
 
-// "4 of 5 attended" for the past events in the list
+// Events that count toward the attendance numbers: every past event, plus today's once marked
+const isCounted = (e: LookupEvent, today: string) => e.date < today || (e.date === today && e.status !== null);
+
+// "4 of 5 attended" for the counted events in the list
 const attendedLine = (events: LookupEvent[], today: string) => {
-  const past = events.filter((e) => e.date < today);
+  const past = events.filter((e) => isCounted(e, today));
   if (past.length === 0) return "No past events";
   const attended = past.filter((e) => ["Present", "Late"].includes(pastStatus(e))).length;
   return `${attended} of ${plural(past.length, "event")} attended`;
@@ -172,7 +175,7 @@ function StudentDetail({ student, club, today }: { student: LookupStudent; club?
   const clubs = club ? student.clubs.filter((c) => c.name === club) : student.clubs;
   const scopedClub = clubs[0];
 
-  const past = events.filter((e) => e.date < today);
+  const past = events.filter((e) => isCounted(e, today));
   const countOf = (status: AttendanceStatus) => past.filter((e) => pastStatus(e) === status).length;
   const attended = countOf("Present") + countOf("Late");
   // Newest first: upcoming events on top, then the most recent past ones
