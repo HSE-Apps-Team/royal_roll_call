@@ -124,6 +124,7 @@ export default function EventsUI({
           event={editing.event}
           groups={groups}
           canEditGroups={canEditGroups}
+          today={today}
           onClose={closeDialog}
         />
       )}
