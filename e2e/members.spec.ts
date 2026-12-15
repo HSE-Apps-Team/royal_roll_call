@@ -284,3 +284,28 @@ test("a member who left school is flagged and can't be reactivated", async ({ pa
   await page.getByRole("button", { name: "Reactivate" }).click();
   await expect(toast(page, /isn't on the student list, so they can't be reactivated/)).toBeVisible();
 });
+
+test("the Add Students dialog emails added students unless told not to", async ({ page }) => {
+  // The test server runs with EMAIL_SENDING=off, so the app says no one was emailed instead of sending
+  const { clubId } = await db.createClub("Members Notify");
+  const [a, b] = await db.students(30, 2);
+  let add = await openAdd(page, clubId);
+  const notify = add.getByRole("checkbox", { name: "Email students to let them know" });
+  await expect(notify).toBeChecked();
+  await add.getByRole("button", { name: "Paste A List" }).click();
+  await add.getByLabel("Student IDs Or Emails").fill(String(a.studentId));
+  await add.getByRole("button", { name: "Add Pasted List" }).click();
+  await expect(toast(page, "Added 1 student.")).toBeVisible();
+  await expect(toast(page, "Email sending is off, so no one was emailed.")).toBeVisible();
+
+  // Turned off: added quietly, no email note
+  await page.reload();
+  add = await openAdd(page, clubId);
+  await setChecked(add.getByRole("checkbox", { name: "Email students to let them know" }), false);
+  await add.getByRole("button", { name: "Paste A List" }).click();
+  await add.getByLabel("Student IDs Or Emails").fill(String(b.studentId));
+  await add.getByRole("button", { name: "Add Pasted List" }).click();
+  await expect(toast(page, "Added 1 student.")).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Email sending is off" })).toHaveCount(0);
+  expect(await membershipOf(clubId, b.studentId)).toMatchObject({ membership_status: true });
+});

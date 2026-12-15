@@ -239,10 +239,13 @@ export default function ManageMembersUI({
         result.listDetailsUsed > 0
           ? ` Used the student list's name and email for ${plural(result.listDetailsUsed, "student")}.`
           : "";
+      const emailNote =
+        result.emailed > 0 ? ` Emailed ${plural(result.emailed, "student")}.` : "";
       showToast(
-        `${summary.charAt(0).toUpperCase()}${summary.slice(1)}.${listNote}`,
+        `${summary.charAt(0).toUpperCase()}${summary.slice(1)}.${listNote}${emailNote}`,
         "success",
       );
+      if (result.emailError) showToast(result.emailError, "warning");
     }
     return result;
   };
@@ -528,16 +531,16 @@ export default function ManageMembersUI({
       {dialog === "add" && (
         <AddStudentsDialog
           studentList={studentList}
-          onAdd={async (students) =>
-            reportAdd(await addStudentsToClub(clubId, students))
+          onAdd={async (students, notify) =>
+            reportAdd(await addStudentsToClub(clubId, students, { notify }))
           }
           onSearch={(query) => searchStudentList(clubId, query)}
           onCheckNew={(student) => checkNewStudent(clubId, student)}
-          onAddNew={async (student) =>
-            reportAdd(await addNewStudentToClub(clubId, student))
+          onAddNew={async (student, notify) =>
+            reportAdd(await addNewStudentToClub(clubId, student, { notify }))
           }
-          onReactivate={async (studentId) =>
-            reportAdd(await reactivateStudentForClub(clubId, studentId))
+          onReactivate={async (studentId, notify) =>
+            reportAdd(await reactivateStudentForClub(clubId, studentId, { notify }))
           }
           onClose={() => setDialog(null)}
         />

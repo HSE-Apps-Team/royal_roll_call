@@ -6,6 +6,7 @@ import ModalShell from "@/app/components/ModalShell";
 import Tabs from "@/app/components/tabs";
 import Input from "@/app/components/input";
 import SaveButton from "@/app/components/saveButton";
+import Checkbox from "@/app/components/checkbox";
 import "@/app/css/club.css";
 import { downloadSheet, readSheet } from "@/lib/excel";
 import { fullName } from "@/lib/personName";
@@ -26,11 +27,12 @@ import type {
 
 type AddStudentsDialogProps = {
   studentList: StudentListInfo;
-  onAdd: (students: IncomingStudent[]) => Promise<AddStudentsResult>;
+  /** notify: email each student who is added. */
+  onAdd: (students: IncomingStudent[], notify: boolean) => Promise<AddStudentsResult>;
   onSearch: (query: string) => Promise<StudentSearchResult[]>;
   onCheckNew: (student: NewStudentForm) => Promise<CheckNewStudentResult>;
-  onAddNew: (student: NewStudentForm) => Promise<AddStudentsResult>;
-  onReactivate: (studentId: number) => Promise<AddStudentsResult>;
+  onAddNew: (student: NewStudentForm, notify: boolean) => Promise<AddStudentsResult>;
+  onReactivate: (studentId: number, notify: boolean) => Promise<AddStudentsResult>;
   onClose: () => void;
 };
 
@@ -202,6 +204,8 @@ export default function AddStudentsDialog({
   const [review, setReview] = useState<StudentReview[]>([]);
   const [step, setStep] = useState<Step>({ name: "entry" });
   const [busy, setBusy] = useState(false);
+  // Email each student who is added. On by default; turn off to quietly import a roster.
+  const [notify, setNotify] = useState(true);
 
   // Stop a pending search when the dialog closes
   useEffect(() => () => clearTimeout(searchTimer.current), []);
@@ -247,7 +251,7 @@ export default function AddStudentsDialog({
 
   const submit = (students: IncomingStudent[]) =>
     run(async () => {
-      applyResult(await onAdd(students));
+      applyResult(await onAdd(students, notify));
       setUpload(null);
     });
 
@@ -315,7 +319,7 @@ export default function AddStudentsDialog({
   // Picks a student from the list instead of the one that was typed
   const pick = (item: { key: string }, student: ListedStudent) =>
     run(async () =>
-      applyResult(await onAdd([{ studentId: student.studentId }]), item.key),
+      applyResult(await onAdd([{ studentId: student.studentId }], notify), item.key),
     );
 
   const checkForm = (item: NotFoundReview, form: NewStudentForm) =>
@@ -337,7 +341,7 @@ export default function AddStudentsDialog({
 
   const addNew = (item: NotFoundReview, form: NewStudentForm) =>
     run(async () => {
-      const result = await onAddNew(form);
+      const result = await onAddNew(form, notify);
       const settled =
         result.added + result.reactivated + result.alreadyMembers > 0 ||
         result.review.length > 0;
@@ -352,7 +356,7 @@ export default function AddStudentsDialog({
 
   const reactivate = (item: InactiveReview) =>
     run(async () =>
-      applyResult(await onReactivate(item.student.studentId), item.key),
+      applyResult(await onReactivate(item.student.studentId, notify), item.key),
     );
 
   //--------------------------------------------------------------------------------------//
@@ -1013,6 +1017,14 @@ export default function AddStudentsDialog({
           </ul>
         )}
         {body}
+        <div className="members-notify">
+          <Checkbox
+            label="Email students to let them know"
+            description="Each student added gets an email saying you added them to the club."
+            checked={notify}
+            onChange={setNotify}
+          />
+        </div>
       </div>
     </ModalShell>
   );

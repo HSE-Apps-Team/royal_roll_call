@@ -264,6 +264,11 @@
   font-family: var(--font-sans);
 }
 
+.members-notify {
+  padding-top: var(--space-3);
+  border-top: var(--border-hair) solid var(--secondarySilver);
+}
+
 .members-dialog-note {
   display: flex;
   align-items: center;

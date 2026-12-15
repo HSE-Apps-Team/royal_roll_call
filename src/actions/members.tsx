@@ -12,6 +12,8 @@ import {
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { assertClubAccess } from "@/lib/auth/guards";
+import { getClubName } from "@/actions/club";
+import { sendAddedToClubStudentEmails } from "@/lib/studentEmails";
 import { STUDENT_EMAIL_DOMAIN, isStudentEmail } from "@/lib/studentEmail";
 import {
   addStudentManually,
@@ -124,6 +126,16 @@ export type AddStudentsResult = {
   /** Not added yet. Each needs a decision in the add students dialog. */
   review: StudentReview[];
   errors: string[];
+  /** Students emailed that they were added (when notify was on). */
+  emailed: number;
+  /** Why some or all of those emails didn't go out. The students were still added. */
+  emailError?: string;
+};
+
+/** Options for every way of adding students. */
+export type AddOptions = {
+  /** Email each student whose membership starts (or starts again) that they were added. */
+  notify?: boolean;
 };
 
 export type CheckNewStudentResult =
@@ -168,6 +180,7 @@ const emptyResult = (): AddStudentsResult => ({
   listDetailsUsed: 0,
   review: [],
   errors: [],
+  emailed: 0,
 });
 
 const toListed = (s: Student): ListedStudent => ({
@@ -195,7 +208,7 @@ const notCurrentMessage = (ids: number[], action: string) =>
 
 // Adds memberships for students on the student list, reactivating inactive memberships instead
 // of duplicating them. Students who left school or are not on the list are refused.
-const addMemberships = async (clubId: number, studentIds: number[]): Promise<AddStudentsResult> => {
+const addMemberships = async (clubId: number, studentIds: number[], options: AddOptions = {}): Promise<AddStudentsResult> => {
   const result = emptyResult();
   const ids = toIds(studentIds);
   if (ids.length === 0) return result;
@@ -225,7 +238,36 @@ const addMemberships = async (clubId: number, studentIds: number[]): Promise<Add
   if (inactiveMembers.length > 0) {
     await reactivateMemberships(clubId, inactiveMembers);
   }
+  if (options.notify) await notifyAdded(clubId, [...newMembers, ...inactiveMembers], result);
   return result;
+};
+
+// Emails students that they were added to the club. A failed email never undoes the add: the
+// result just says how many went out and why the rest didn't.
+const notifyAdded = async (clubId: number, studentIds: number[], result: AddStudentsResult) => {
+  if (studentIds.length === 0) return;
+  try {
+    const [{ user }, clubName, students] = await Promise.all([
+      assertMembersAccess(clubId),
+      getClubName(clubId),
+      getStudentsByIds(studentIds),
+    ]);
+    const outcome = await sendAddedToClubStudentEmails(
+      [...students.values()].map((st) => ({ email: st.email, fName: st.fName })),
+      clubName ?? "your club",
+      { name: nameOf(user) || user.email, email: user.email },
+    );
+    result.emailed = outcome.sent;
+    if ("error" in outcome) {
+      console.error(`Added-to-club emails for club ${clubId} failed:`, outcome.error);
+      result.emailError = "Some students couldn't be emailed. They were still added.";
+    } else if ("skipped" in outcome) {
+      result.emailError = "Email sending is off, so no one was emailed.";
+    }
+  } catch (error) {
+    console.error(`Added-to-club emails for club ${clubId} failed:`, error);
+    result.emailError = "Students couldn't be emailed. They were still added.";
+  }
 };
 
 // Makes club memberships active again. Callers check
@@ -378,7 +420,11 @@ export const searchStudentList = async (clubId: number, query: string): Promise<
 // membership right away. Students the list does not have, and students who left school, come
 // back in `review` for a decision (addNewStudentToClub / reactivateStudentForClub). The student
 // list's record always wins over typed names and emails.
-export const addStudentsToClub = async (clubId: number, students: IncomingStudent[]): Promise<AddStudentsResult> => {
+export const addStudentsToClub = async (
+  clubId: number,
+  students: IncomingStudent[],
+  options: AddOptions = {},
+): Promise<AddStudentsResult> => {
   await assertMembersAccess(clubId);
   const result = emptyResult();
 
@@ -515,7 +561,7 @@ export const addStudentsToClub = async (clubId: number, students: IncomingStuden
     };
   });
 
-  const added = await addMemberships(clubId, [...toMember]);
+  const added = await addMemberships(clubId, [...toMember], options);
   return {
     ...added,
     listDetailsUsed: result.listDetailsUsed,
@@ -562,17 +608,21 @@ export const checkNewStudent = async (clubId: number, input: NewStudentForm): Pr
 
 // Adds a student the student list missed (staff and admins only), then adds them to the club.
 // The student is on the list right away; admins review manual adds later in the Admin App.
-export const addNewStudentToClub = async (clubId: number, input: NewStudentForm): Promise<AddStudentsResult> => {
+export const addNewStudentToClub = async (
+  clubId: number,
+  input: NewStudentForm,
+  options: AddOptions = {},
+): Promise<AddStudentsResult> => {
   const changedBy = await studentListEditor(clubId);
   if (changedBy === null) return { ...emptyResult(), errors: [NOT_ALLOWED] };
 
   const added = await addStudentManually(input, changedBy);
-  if (added.ok) return addMemberships(clubId, [added.student.studentId]);
+  if (added.ok) return addMemberships(clubId, [added.student.studentId], options);
 
   // Someone else added the same student a moment ago: treat them as added
   if (added.reason === "id_taken" && added.existing) {
     const existing = added.existing;
-    if (existing.active) return addMemberships(clubId, [existing.studentId]);
+    if (existing.active) return addMemberships(clubId, [existing.studentId], options);
     return { ...emptyResult(), review: [{ kind: "inactive", key: `id:${existing.studentId}`, student: toListed(existing) }] };
   }
   return { ...emptyResult(), errors: [added.message] };
@@ -580,14 +630,18 @@ export const addNewStudentToClub = async (clubId: number, input: NewStudentForm)
 
 // Puts a student who left school back on the student list (staff and admins only), then adds
 // them to the club.
-export const reactivateStudentForClub = async (clubId: number, studentId: number): Promise<AddStudentsResult> => {
+export const reactivateStudentForClub = async (
+  clubId: number,
+  studentId: number,
+  options: AddOptions = {},
+): Promise<AddStudentsResult> => {
   const changedBy = await studentListEditor(clubId);
   if (changedBy === null) return { ...emptyResult(), errors: [NOT_ALLOWED] };
 
   const reactivated = await reactivateStudent(studentId, changedBy);
   // Someone else may have reactivated them already, which is just as good
   if (!reactivated.ok && reactivated.reason === "not_found") return { ...emptyResult(), errors: [reactivated.message] };
-  return addMemberships(clubId, [studentId]);
+  return addMemberships(clubId, [studentId], options);
 };
 
 //--------------------------------------------------------------------------------------//
