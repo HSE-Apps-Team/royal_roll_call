@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, gte, inArray } from "drizzle-orm";
+import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { clubData, clubEventAttendance, clubEventTimes, clubEvents, studentClubMembership } from "@/db/schema";
 import { assertUser } from "@/lib/auth/guards";
@@ -43,7 +43,7 @@ export const getAdminHome = async (): Promise<AdminHome> => {
       .selectDistinct({ studentId: studentClubMembership.studentId })
       .from(studentClubMembership)
       .innerJoin(clubData, eq(clubData.clubId, studentClubMembership.clubId))
-      .where(and(liveClub, eq(studentClubMembership.membership_status, true))),
+      .where(and(liveClub, sql`coalesce(${studentClubMembership.membership_status}, true)`)),
     db
       .select({ eventId: clubEvents.eventId, clubId: clubEvents.clubId, name: clubEvents.name, date: clubEvents.date })
       .from(clubEvents)

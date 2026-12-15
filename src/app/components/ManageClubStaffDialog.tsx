@@ -177,7 +177,8 @@ export default function ManageClubStaffDialog({ clubId, clubName, allStaff = [],
                 className="staff-assign-select"
                 label="Assign Existing Staff"
                 placeholder="Select Staff"
-                options={assignable.map(name)}
+                // Picked by ID, so two staff with the same name can't be mixed up
+                options={assignable.map((s) => ({ value: String(s.staffId), label: name(s) }))}
                 value={pick}
                 onChange={(e) => setPick(e.target.value)}
               />
@@ -185,7 +186,7 @@ export default function ManageClubStaffDialog({ clubId, clubName, allStaff = [],
                 variant="secondary"
                 disabled={busy || !pick}
                 onClick={async () => {
-                  const staff = assignable.find((s) => name(s) === pick);
+                  const staff = assignable.find((s) => String(s.staffId) === pick);
                   if (staff && (await run(() => adminAssignStaff(clubId, staff.staffId)))) setPick("");
                 }}
               >

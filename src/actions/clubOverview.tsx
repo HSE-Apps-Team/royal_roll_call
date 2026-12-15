@@ -6,6 +6,7 @@ import { and, count, eq, sql } from "drizzle-orm";
 import { getClubName } from "@/actions/club";
 import { getClubEvents, type ClubEventSummary } from "@/actions/events";
 import { assertClubAccess } from "@/lib/auth/guards";
+import { canSee } from "@/lib/canSee";
 import { schoolToday } from "@/lib/schoolDate";
 
 export type ClubOverview = {
@@ -35,12 +36,15 @@ const RECENT_EVENTS = 5;
 
 // Everything the club panel Overview shows. Null when the club does not exist.
 export const getClubOverview = async (clubId: number): Promise<ClubOverview | null> => {
-  await assertClubAccess(clubId, { section: "overview" });
+  const { access, permissions } = await assertClubAccess(clubId, { section: "overview" });
   const today = schoolToday();
+  // Every exec sees Overview, but only execs with an Events permission may read events
+  // (getClubEvents would refuse the rest and the page would fail to load).
+  const seesEvents = canSee("events", access, permissions);
 
   const [clubName, events, [members]] = await Promise.all([
     getClubName(clubId),
-    getClubEvents(clubId),
+    seesEvents ? getClubEvents(clubId) : Promise.resolve([] as ClubEventSummary[]),
     db
       .select({ total: count() })
       .from(studentClubMembership)

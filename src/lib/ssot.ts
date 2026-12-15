@@ -381,7 +381,9 @@ export const findNearMatches = async (input: { studentId?: number; fName?: strin
     .from(studentData)
     .where(and(or(...conditions), exactId ? ne(studentData.studentId, exactId) : undefined))
     .orderBy(
-      sameName ? sql`case when ${sameName} then 0 else 1 end` : sql`0`,
+      // Same-name matches first. Only when a name was typed: a bare constant here would read as
+      // "ORDER BY 0", which Postgres takes as a column position and rejects.
+      ...(sameName ? [sql`case when ${sameName} then 0 else 1 end`] : []),
       sql`lower(${studentData.lName})`,
       sql`lower(${studentData.fName})`,
       asc(studentData.studentId),

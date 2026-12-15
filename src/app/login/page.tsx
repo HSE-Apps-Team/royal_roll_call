@@ -86,7 +86,8 @@ function DevModePanel() {
       <p className="auth-subtitle">Each area acts as a fixed person. Go straight to one:</p>
       <div className="auth-form">
         {DEV_LINKS.map(({ role, label, href }) => (
-          <Link key={role} href={href} className="auth-button auth-button-primary text-decoration-none">
+          // No prefetch: visiting an area switches the dev role (see src/app/components/devNav.tsx)
+          <Link key={role} href={href} prefetch={false} className="auth-button auth-button-primary text-decoration-none">
             {label} · {DEV_ACCOUNTS[role].fName} {DEV_ACCOUNTS[role].lName}
           </Link>
         ))}

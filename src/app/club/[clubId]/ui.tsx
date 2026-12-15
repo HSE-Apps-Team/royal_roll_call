@@ -76,11 +76,15 @@ export default function ClubOverviewUI({ clubId, overview, role, permissions }: 
       {/* Stats */}
       <div className="club-overview-stats">
         <StatCard tone="solid" label="Members" value={members.toLocaleString("en-US")} />
-        <StatCard label="Upcoming Events" value={upcomingCount} />
-        <StatCard
-          label={recentAttendance ? `Attendance, Last ${plural(recentAttendance.events, "Event")}` : "Recent Attendance"}
-          value={recentAttendance ? `${percent(recentAttendance.attended, recentAttendance.expected)}%` : "None Yet"}
-        />
+        {canSee("events", role, permissions) && (
+          <>
+            <StatCard label="Upcoming Events" value={upcomingCount} />
+            <StatCard
+              label={recentAttendance ? `Attendance, Last ${plural(recentAttendance.events, "Event")}` : "Recent Attendance"}
+              value={recentAttendance ? `${percent(recentAttendance.attended, recentAttendance.expected)}%` : "None Yet"}
+            />
+          </>
+        )}
       </div>
 
       {/* Quick actions */}

@@ -265,6 +265,7 @@ export default function ExecRolesUI({ clubId, clubName, initialRoles, members, g
                       <div key={id} className="club-groups-result">
                         <span className="club-groups-result-text">
                           <span className="club-groups-result-name">{name}</span>
+                          {m && !m.isActive && <span className="club-muted-line"> · Inactive, no access until reactivated</span>}
                         </span>
                         <span className="club-muted-line">ID {id}</span>
                         <IconButton

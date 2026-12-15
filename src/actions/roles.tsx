@@ -104,16 +104,27 @@ export const saveClubRoles = async (clubId: number, roles: ClubRole[], deletedId
     }
   }
 
-  const [owned, members, ids] = await Promise.all([
+  const [owned, members, holders, ids] = await Promise.all([
     db.select({ roleId: roleData.roleId }).from(roleData).where(eq(roleData.clubId, clubId)),
     db
-      .select({ studentId: studentClubMembership.studentId })
+      .select({
+        studentId: studentClubMembership.studentId,
+        isActive: sql<boolean>`coalesce(${studentClubMembership.membership_status}, true)`,
+      })
       .from(studentClubMembership)
-      .where(and(eq(studentClubMembership.clubId, clubId), sql`coalesce(${studentClubMembership.membership_status}, true)`)),
+      .where(eq(studentClubMembership.clubId, clubId)),
+    db
+      .select({ studentId: studentRoleAssignment.studentId, roleId: studentRoleAssignment.roleId })
+      .from(studentRoleAssignment)
+      .where(eq(studentRoleAssignment.clubId, clubId)),
     permissionIds(),
   ]);
   const ownedIds = new Set(owned.map((r) => r.roleId));
-  const memberIds = new Set(members.map((m) => m.studentId));
+  const activeIds = new Set(members.filter((m) => m.isActive).map((m) => m.studentId));
+  const inactiveIds = new Set(members.filter((m) => !m.isActive).map((m) => m.studentId));
+  // A member deactivated after getting a role keeps it (it gives no access while they are
+  // inactive, and comes back if they are reactivated), so saving other roles still works.
+  const keptRole = new Set(holders.map((h) => `${h.studentId}:${h.roleId}`));
 
   if (cleaned.some((r) => r.roleId > 0 && !ownedIds.has(r.roleId))) {
     return { success: false, error: "A role was removed by someone else. Reload the page and try again." };
@@ -121,7 +132,10 @@ export const saveClubRoles = async (clubId: number, roles: ClubRole[], deletedId
   const seen = new Set<number>();
   for (const r of cleaned) {
     for (const id of r.studentIds) {
-      if (!memberIds.has(id)) return { success: false, error: `Student ${id} isn't an active member of this club.` };
+      const keepsInactive = inactiveIds.has(id) && keptRole.has(`${id}:${r.roleId}`);
+      if (!activeIds.has(id) && !keepsInactive) {
+        return { success: false, error: `Student ${id} isn't an active member of this club.` };
+      }
       if (seen.has(id)) return { success: false, error: `Student ${id} has more than one role. Each member can have one.` };
       seen.add(id);
     }
