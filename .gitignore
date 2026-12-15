@@ -44,3 +44,8 @@ next-env.d.ts
 /mockups
 AGENTS.md
 /Claude outputs
+# Playwright
+/test-results*/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
