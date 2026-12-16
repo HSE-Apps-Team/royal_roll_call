@@ -52,6 +52,9 @@ test("Student Home shows my clubs, my required events and the Club Executive Pan
   const team = await db.createGroup(club.clubId, "Team", [me.studentId]);
   const other = await db.createGroup(club.clubId, "Other");
   await db.createEvent(club.clubId, { name: `Today Meeting ${tag}`, date: db.schoolDate(0), groupIds: [team] });
+  // I'm in a second group too; an event for both of my groups shows once
+  const crew = await db.createGroup(club.clubId, "Crew", [me.studentId]);
+  await db.createEvent(club.clubId, { name: `Both Groups ${tag}`, date: db.schoolDate(0), groupIds: [team, crew] });
   await db.createEvent(club.clubId, { name: `Not My Group ${tag}`, date: db.schoolDate(0), groupIds: [other] });
 
   // A club where I'm an exec
@@ -69,7 +72,7 @@ test("Student Home shows my clubs, my required events and the Club Executive Pan
   await expect(page.getByRole("heading", { level: 1, name: `Welcome, ${me.fName} ${me.lName}!` })).toBeVisible();
 
   // My Clubs
-  await expect(clubCard(page, club.clubName)).toContainText("Team");
+  await expect(clubCard(page, club.clubName)).toContainText("Crew, Team");
   await expect(clubCard(page, exec.clubName).filter({ hasText: "Student Exec" }).first()).toBeVisible();
   await expect(clubCard(page, gone.clubName)).toHaveCount(0);
 
@@ -79,6 +82,8 @@ test("Student Home shows my clubs, my required events and the Club Executive Pan
   await expect(today).toContainText(club.clubName);
   await expect(today).toContainText("Assigned to Team");
   await expect(eventRow(page, `Not My Group ${tag}`)).toHaveCount(0);
+  await expect(eventRow(page, `Both Groups ${tag}`)).toHaveCount(1);
+  await expect(eventRow(page, `Both Groups ${tag}`)).toContainText("Assigned to Crew, Team");
   await expect(eventRow(page, `Old Club Meeting ${tag}`)).toHaveCount(0);
 
   // Club Executive Panel opens the exec club's panel

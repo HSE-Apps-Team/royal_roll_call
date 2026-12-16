@@ -356,7 +356,7 @@ export default function EventAttendanceUI({
       "Last Name": r.lName,
       "Student ID": r.studentId,
       Email: r.email,
-      Group: r.groupName ?? "No Group",
+      Group: r.groupNames.join(", ") || "No Group",
       Status: r.attendance?.status ?? "Not Marked",
       Time: cameIn(r.attendance) ? eventTimeName(event.times, r.attendance!.timeId) : "",
       "Check In": r.attendance ? checkInLine(r.attendance) : "",
@@ -504,7 +504,7 @@ export default function EventAttendanceUI({
                   <div className="attendance-result-text">
                     <div className="attendance-result-name">{fullName(s)}</div>
                     <div className="attendance-result-meta">
-                      ID {s.studentId} · {s.email} · {s.groupName ?? "No Group"}
+                      ID {s.studentId} · {s.email} · {s.groupNames.join(", ") || "No Group"}
                     </div>
                   </div>
                   <span className={`attendance-chip ${s.isAssigned ? "attendance-chip-group" : "attendance-chip-walk-in"}`}>{tag}</span>
@@ -587,7 +587,7 @@ export default function EventAttendanceUI({
                   </div>
                 </div>
                 <div className="attendance-roster-cell" data-label="Group">
-                  {r.groupName ?? "No Group"}
+                  {r.groupNames.join(", ") || "No Group"}
                 </div>
                 <div className="attendance-roster-cell" data-label="Check In">
                   <div className="attendance-roster-check">{checkInLine(r.attendance)}</div>

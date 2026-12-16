@@ -9,6 +9,7 @@ import Select from "./select";
 import ListRow from "./listRow";
 import Badge from "./badge";
 import { useToast } from "../context/ToastContext";
+import "bootstrap-icons/font/bootstrap-icons.css";
 import "../css/staff.css";
 import {
   addExternalStaff,
@@ -169,6 +170,17 @@ export default function ManageClubStaffDialog({ clubId, clubName, allStaff = [],
                 {busy ? "Sending…" : "Add"}
               </SaveButton>
             </form>
+          )}
+
+          {/* HSE staff can't be added by anyone else; they join clubs themselves */}
+          {list.canManageExternal && (
+            <div className="staff-assign-note">
+              <i className="bi bi-info-circle" aria-hidden="true" />
+              <p>
+                Trying to add an HSE staff member? You can&apos;t add them here. They need to sign in to Royal Roll
+                Call with their HSE Microsoft account, find this club on All Clubs and click Join As Staff.
+              </p>
+            </div>
           )}
 
           {list.canAssignAnyone && assignable.length > 0 && (

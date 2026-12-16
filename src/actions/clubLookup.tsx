@@ -16,6 +16,7 @@ export type ClubLookupStudent = {
   lName: string;
   email: string;
   gradClass: number | null;
+  /** Every member group the student is in, e.g. "Freshmen, Tutors", or null for none. */
   groupName: string | null;
   /** The student's events in this club, soonest first. */
   events: StudentEventRecord[];
@@ -51,7 +52,7 @@ export const getClubLookup = async (clubId: number): Promise<ClubLookup | null> 
       lName: m.lName,
       email: m.email,
       gradClass: m.gradClass,
-      groupName: m.groupName,
+      groupName: m.groups.map((g) => g.groupName).join(", ") || null,
       events: attendance[m.studentId] ?? [],
     })),
   };

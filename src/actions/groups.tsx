@@ -51,7 +51,7 @@ export const getMemberGroups = async (clubId: number): Promise<MemberGroup[]> =>
 //--------------------------------------------------------------------------------------//
 
 // Saves every group for a club in one go. Student links are rewritten
-// from `groups`, so a student moved between groups ends up in exactly one.
+// from `groups`. A student can be in more than one group.
 export const saveMemberGroups = async (
   clubId: number,
   groups: MemberGroup[],
@@ -91,16 +91,13 @@ export const saveMemberGroups = async (
   if (cleaned.some((g) => g.groupId > 0 && !ownedIds.has(g.groupId))) {
     return { success: false, error: "A group was removed by someone else. Reload the page and try again." };
   }
-  const seen = new Set<number>();
   for (const g of cleaned) {
     for (const id of g.studentIds) {
       if (!memberIds.has(id)) return { success: false, error: `Student ${id} is not a member of this club.` };
-      if (seen.has(id)) return { success: false, error: `Student ${id} is in more than one group.` };
-      seen.add(id);
     }
   }
 
-  // Students who left school keep the group they are in, but cannot join or move to another
+  // Students who left school keep the groups they are in, but cannot join another
   const linked = new Set(currentLinks.map((l) => `${l.groupId}:${l.studentId}`));
   const joining = cleaned.flatMap((g) => g.studentIds.filter((id) => !linked.has(`${g.groupId}:${id}`)));
   const { inactive, missing } = await checkCurrentStudents(joining);

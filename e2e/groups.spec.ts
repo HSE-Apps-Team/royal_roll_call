@@ -62,8 +62,8 @@ test("creates groups, fills them by search and paste, and saves", async ({ page 
   await expect(groupTab(page, /Seniors 1 Student/)).toBeVisible();
 });
 
-test("moves a student between groups so they are only ever in one", async ({ page }) => {
-  const { clubId } = await db.createClub("Groups Move");
+test("adds a student to a second group and keeps their first", async ({ page }) => {
+  const { clubId } = await db.createClub("Groups Multi");
   const [a, b] = await db.students(34, 2);
   await db.addMembers(clubId, [a.studentId, b.studentId]);
   await db.createGroup(clubId, "Red", [a.studentId, b.studentId]);
@@ -74,17 +74,17 @@ test("moves a student between groups so they are only ever in one", async ({ pag
   await page.getByLabel("Search By Name, ID Or Email").fill(fullName(a));
   const result = page.locator(".club-groups-result").filter({ hasText: fullName(a) });
   await expect(result).toContainText("In Red");
-  await result.getByRole("button", { name: "Move To This Group" }).click();
+  await result.getByRole("button", { name: "Add" }).click();
 
-  // Paste the other: it's in Red, so it asks first
+  // Pasting a student in another group adds them too, with no move prompt
   await page.getByLabel("Or Paste A List Of IDs Or Emails").fill(String(b.studentId));
   await page.getByRole("button", { name: "Add Pasted List" }).click();
-  await expect(page.getByText("1 student is already in another group.")).toBeVisible();
-  await page.getByRole("button", { name: "Move All To This Group" }).click();
+  await expect(page.getByText("Added 1 student.")).toBeVisible();
 
   await save(page).click();
   await expect(toast(page, "Member groups saved.")).toBeVisible();
-  expect(await groupsInDb(clubId)).toEqual({ Blue: [a.studentId, b.studentId].sort((x, y) => x - y), Red: [] });
+  const both = [a.studentId, b.studentId].sort((x, y) => x - y);
+  expect(await groupsInDb(clubId)).toEqual({ Blue: both, Red: both });
 });
 
 test("renames, deletes and discards", async ({ page }) => {

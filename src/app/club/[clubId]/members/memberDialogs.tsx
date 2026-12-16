@@ -79,7 +79,7 @@ export function RemoveMembersDialog({ count, onDeactivate, onDelete, onClose }: 
             tone: "danger",
             title: "Remove Membership And History",
             description:
-              "Deletes their member group, roles and event attendance in this club. This cannot be undone.",
+              "Deletes their member groups, roles and event attendance in this club. This cannot be undone.",
           },
         ]}
       />
@@ -88,28 +88,41 @@ export function RemoveMembersDialog({ count, onDeactivate, onDelete, onClose }: 
 }
 
 //--------------------------------------------------------------------------------------//
-//                                   Assign To Group                                    //
+//                                    Change Groups                                     //
 //--------------------------------------------------------------------------------------//
 
-const NO_GROUP = "none";
+const ALL_GROUPS = "all";
 
 type AssignGroupDialogProps = {
   count: number;
   groups: ClubGroup[];
   /** Member Groups page, linked when the club has no groups yet. */
   groupsHref: string;
-  onAssign: (groupId: number | null) => Promise<void>;
+  /** Adds the students to one group, keeping their other groups. */
+  onAdd: (groupId: number) => Promise<void>;
+  /** Takes the students out of one group, or every group when null. */
+  onRemove: (groupId: number | null) => Promise<void>;
   onClose: () => void;
 };
 
-export function AssignGroupDialog({ count, groups, groupsHref, onAssign, onClose }: AssignGroupDialogProps) {
-  const [groupId, setGroupId] = useState(groups[0] ? String(groups[0].groupId) : NO_GROUP);
+export function AssignGroupDialog({ count, groups, groupsHref, onAdd, onRemove, onClose }: AssignGroupDialogProps) {
+  const [mode, setMode] = useState<"add" | "remove">("add");
+  const [groupId, setGroupId] = useState(groups[0] ? String(groups[0].groupId) : ALL_GROUPS);
   const [busy, run] = useBusy();
+
+  // "Every Group" only makes sense when removing
+  const chosen = mode === "add" && groupId === ALL_GROUPS ? (groups[0] ? String(groups[0].groupId) : "") : groupId;
+  const canSave = mode === "remove" || chosen !== "";
+
+  const save = () =>
+    run(() =>
+      mode === "add" ? onAdd(Number(chosen)) : onRemove(chosen === ALL_GROUPS ? null : Number(chosen)),
+    );
 
   return (
     <ModalShell
-      title={`Assign ${plural(count, "Student")} To A Group`}
-      width="480px"
+      title={`Change Groups For ${plural(count, "Student")}`}
+      width="520px"
       onClose={onClose}
       footer={
         <>
@@ -118,25 +131,46 @@ export function AssignGroupDialog({ count, groups, groupsHref, onAssign, onClose
           </SaveButton>
           <SaveButton
             icon="check-lg"
-            disabled={busy}
-            onClick={() => run(() => onAssign(groupId === NO_GROUP ? null : Number(groupId)))}
+            variant={mode === "remove" ? "danger" : undefined}
+            disabled={busy || !canSave}
+            onClick={save}
           >
-            Assign Group
+            {mode === "add" ? "Add To Group" : "Remove From Group"}
           </SaveButton>
         </>
       }
     >
       <div className="members-dialog">
-        <Select
-          label="Member Group"
-          value={groupId}
-          onChange={(e) => setGroupId(e.target.value)}
+        <ChoiceCards
+          ariaLabel="Add or remove"
+          value={mode}
+          onChange={(value) => setMode(value as "add" | "remove")}
           options={[
-            ...groups.map((g) => ({ value: String(g.groupId), label: g.groupName })),
-            { value: NO_GROUP, label: "No Group" },
+            { value: "add", icon: "person-plus", title: "Add To A Group", description: "Their other groups stay." },
+            {
+              value: "remove",
+              icon: "person-dash",
+              title: "Remove From A Group",
+              description: "Take them out of one group or all of them.",
+              tone: "danger",
+            },
           ]}
         />
-        <p className="club-muted-line">Students can be in one group per club. This replaces their current group.</p>
+        {groups.length > 0 && (
+          <Select
+            label="Member Group"
+            value={chosen}
+            onChange={(e) => setGroupId(e.target.value)}
+            options={[
+              ...groups.map((g) => ({ value: String(g.groupId), label: g.groupName })),
+              ...(mode === "remove" ? [{ value: ALL_GROUPS, label: "Every Group" }] : []),
+            ]}
+          />
+        )}
+        <p className="club-muted-line">
+          Students can be in more than one group. An event assigned to several of their groups shows up once for
+          them.
+        </p>
         {groups.length === 0 && (
           <div className="members-dialog-note">
             <span className="club-muted-line">This club has no member groups yet.</span>

@@ -18,7 +18,7 @@ export type StudentClub = {
   isExec: boolean;
   /** Always true for the student's own pages; Look Up Students also lists inactive memberships. */
   isActive: boolean;
-  /** The student's member group in this club, or null when they are in none. */
+  /** The student's member groups in this club, e.g. "Freshmen, Tutors", or null when they are in none. */
   groupName: string | null;
   /** A Royals Outreach club, read from its database. Its ID only means something there. */
   outreach?: boolean;
@@ -78,6 +78,10 @@ export const getClubsFor = async (
       clubName: c.clubName ?? "",
       isExec: c.isExec ?? false,
       isActive: c.isActive,
-      groupName: groups.find((g) => g.clubId === c.clubId)?.groupName ?? null,
+      // A student can be in several groups in one club
+      groupName:
+        [...new Set(groups.filter((g) => g.clubId === c.clubId && g.groupName).map((g) => g.groupName!))]
+          .sort((a, b) => a.localeCompare(b))
+          .join(", ") || null,
     }));
 };

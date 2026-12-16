@@ -165,20 +165,29 @@ test("deactivates, reactivates, groups and removes members", async ({ page }) =>
   const [a, b, c] = await db.students(21, 3);
   await db.addMembers(clubId, [a.studentId, b.studentId, c.studentId]);
   const groupId = await db.createGroup(clubId, "Varsity");
+  await db.createGroup(clubId, "JV");
   const event = await db.createEvent(clubId, { name: "Practice", date: db.schoolDate(-2), groupIds: [groupId] });
   await db.markAttendance(event.eventId, c.studentId, "Present", event.timeIds[0]);
   await page.goto(`/club/${clubId}/members`);
 
-  // Assign two to a group
+  // Add two to a group
   await setChecked(memberRow(page, a).getByRole("checkbox"), true);
   await setChecked(memberRow(page, b).getByRole("checkbox"), true);
   await expect(page.getByText("2 Students Selected")).toBeVisible();
-  await page.getByRole("button", { name: "Assign To Group" }).click();
-  await dialog(page, "Assign 2 Students To A Group").getByLabel("Member Group").selectOption({ label: "Varsity" });
-  await dialog(page).getByRole("button", { name: "Assign Group" }).click();
-  await expect(toast(page, "Assigned 2 students to Varsity.")).toBeVisible();
+  await page.getByRole("button", { name: "Change Groups" }).click();
+  await dialog(page, "Change Groups For 2 Students").getByLabel("Member Group").selectOption({ label: "Varsity" });
+  await dialog(page).getByRole("button", { name: "Add To Group" }).click();
+  await expect(toast(page, "Added 2 students to Varsity.")).toBeVisible();
   await expect(memberRow(page, a)).toContainText("Varsity");
   await expect(memberRow(page, b)).toContainText("Varsity");
+
+  // Adding one to a second group keeps the first
+  await setChecked(memberRow(page, b).getByRole("checkbox"), true);
+  await page.getByRole("button", { name: "Change Groups" }).click();
+  await dialog(page).getByLabel("Member Group").selectOption({ label: "JV" });
+  await dialog(page).getByRole("button", { name: "Add To Group" }).click();
+  await expect(toast(page, "Added 1 student to JV.")).toBeVisible();
+  await expect(memberRow(page, b)).toContainText("JV, Varsity");
 
   // Deactivate one: they stay listed as Inactive, history kept
   await setChecked(memberRow(page, a).getByRole("checkbox"), true);
@@ -213,12 +222,22 @@ test("deactivates, reactivates, groups and removes members", async ({ page }) =>
   expect(await membershipOf(clubId, c.studentId)).toBeUndefined();
   expect(await db.q(`select 1 from club_event_attendance where event_id = $1`, [event.eventId])).toHaveLength(0);
 
-  // Remove from group
+  // Remove from one group, then from every group
   await setChecked(memberRow(page, b).getByRole("checkbox"), true);
-  await page.getByRole("button", { name: "Assign To Group" }).click();
-  await dialog(page).getByLabel("Member Group").selectOption({ label: "No Group" });
-  await dialog(page).getByRole("button", { name: "Assign Group" }).click();
-  await expect(toast(page, "Removed 1 student from their group.")).toBeVisible();
+  await page.getByRole("button", { name: "Change Groups" }).click();
+  await dialog(page).getByRole("radio", { name: /Remove From A Group/ }).click();
+  await dialog(page).getByLabel("Member Group").selectOption({ label: "JV" });
+  await dialog(page).getByRole("button", { name: "Remove From Group" }).click();
+  await expect(toast(page, "Removed 1 student from JV.")).toBeVisible();
+  await expect(memberRow(page, b)).not.toContainText("JV");
+  await expect(memberRow(page, b)).toContainText("Varsity");
+
+  await setChecked(memberRow(page, b).getByRole("checkbox"), true);
+  await page.getByRole("button", { name: "Change Groups" }).click();
+  await dialog(page).getByRole("radio", { name: /Remove From A Group/ }).click();
+  await dialog(page).getByLabel("Member Group").selectOption({ label: "Every Group" });
+  await dialog(page).getByRole("button", { name: "Remove From Group" }).click();
+  await expect(toast(page, "Removed 1 student from every group.")).toBeVisible();
   await expect(memberRow(page, b)).toContainText("No Group");
 });
 
