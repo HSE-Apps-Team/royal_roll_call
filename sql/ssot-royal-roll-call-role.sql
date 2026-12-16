@@ -17,3 +17,7 @@ GRANT SELECT ON roster_uploads, school_admin_data TO royal_roll_call;
 GRANT SELECT, INSERT ON student_data, student_changes TO royal_roll_call;
 GRANT UPDATE (active) ON student_data TO royal_roll_call;
 GRANT USAGE ON SEQUENCE student_changes_id_seq TO royal_roll_call;
+
+-- Added Dec 2026: read the app admins, so emails can use one as their default Reply-To
+-- (as Royals Outreach does). On an existing role, run just this line.
+GRANT SELECT ON other_app_admin TO royal_roll_call;

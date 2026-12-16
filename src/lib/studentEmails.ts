@@ -35,14 +35,16 @@ export async function sendAddedToClubStudentEmails(
         [
           `Hi ${escapeHtml(s.fName)},`,
           `${escapeHtml(addedBy.name)} added you to <strong>${escapeHtml(club)}</strong> on Royal Roll Call.`,
-          "Sign in with your school Microsoft account to see the club's events and your attendance.",
+          // Not "school Microsoft account": an outside sender naming Microsoft next to a sign-in
+          // button looks like credential phishing to the district's filter.
+          "Sign in with your school account to see the club's events and your attendance.",
         ],
         { label: "Open Royal Roll Call", href },
         "If you think this was a mistake, reply to this email.",
       ),
       text:
         `Hi ${s.fName},\n\n${addedBy.name} added you to ${club} on Royal Roll Call.\n\n` +
-        `Sign in with your school Microsoft account to see the club's events and your attendance: ${href}\n\n` +
+        `Sign in with your school account to see the club's events and your attendance: ${href}\n\n` +
         "If you think this was a mistake, reply to this email.",
     }));
   if (emails.length === 0) return { sent: 0 };

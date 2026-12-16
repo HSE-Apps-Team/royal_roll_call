@@ -75,7 +75,6 @@ export const studentChanges = pgTable("student_changes", {
 
 // ---------------- school_admin_data ----------------
 // School administrators, who are Roll Call's admins. admin_id is entered by hand in the Admin App.
-// (other_app_admin is not mirrored: Roll Call has no access to it.)
 export const schoolAdminData = pgTable("school_admin_data", {
   adminId: text("admin_id").primaryKey(),
   email:   text("email").notNull(), // lowercase, ends in @hse.k12.in.us
@@ -85,3 +84,13 @@ export const schoolAdminData = pgTable("school_admin_data", {
   uniqueIndex("school_admin_data_email_key").on(t.email),
   check("school_admin_data_email_domain", sql`${t.email} like '%@hse.k12.in.us'`),
 ]);
+
+// ---------------- other_app_admin ----------------
+// Admins of the apps built on the SSOT (not the school's main admins). Roll Call can only read
+// this table (sql/ssot-royal-roll-call-role.sql); emails use one as their default Reply-To.
+export const otherAppAdmin = pgTable("other_app_admin", {
+  id:     text("id").primaryKey(),
+  email:  text("email").notNull(),
+  fName:  text("f_name").notNull(),
+  lName:  text("l_name").notNull(),
+});
