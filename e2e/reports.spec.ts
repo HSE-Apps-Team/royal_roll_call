@@ -45,7 +45,7 @@ async function setup() {
   const { eventId } = await db.createEvent(club.clubId, { name: "Report Meeting", date: db.schoolDate(-1), groupIds: [group] });
   await db.markAttendance(eventId, a.studentId, "Present");
   await db.markAttendance(eventId, b.studentId, "Absent");
-  await db.createRole(club.clubId, "President", ["view_events"], [a.studentId]);
+  await db.createRole(club.clubId, "President", ["take_attendance"], [a.studentId]);
   await db.assignStaff(club.clubId, "ibennett@hse.k12.in.us");
   return { ...club, eventId, a, b, c };
 }
@@ -105,7 +105,7 @@ test("every quick report exports to Excel with the club's data", async ({ page }
 
   const roles = mine(sheetRows((await exportReport(page, "Student Exec Roles", "Excel")).path));
   expect(roles).toHaveLength(1);
-  expect(roles[0]).toMatchObject({ Role: "President", "What The Role Allows": "View Events", "First Name": s.a.fName });
+  expect(roles[0]).toMatchObject({ Role: "President", "What The Role Allows": "Take Attendance", "First Name": s.a.fName });
 
   const staff = mine(sheetRows((await exportReport(page, "Staff Assignments", "Excel")).path));
   expect(staff).toHaveLength(1);

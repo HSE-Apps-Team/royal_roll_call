@@ -50,7 +50,7 @@ type EventAttendanceUIProps = {
   today: string;
   /** Staff, or a club exec whose role has Take Attendance. */
   canTakeAttendance: boolean;
-  /** Staff, or a club exec whose role has Create And Edit Events. */
+  /** Staff, or a club exec whose role has Manage Events. */
   canManageEvents: boolean;
 };
 

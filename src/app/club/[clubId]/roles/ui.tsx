@@ -1,5 +1,9 @@
 "use client";
 
+// Exec And Roles: a list of the club's roles beside an editor for the selected one (name,
+// permissions and who has it). An area with one permission shows its switch on the area's row
+// instead of in a dropdown, and within an area each permission brings the ones before it along.
+
 import { useMemo, useRef, useState } from "react";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import ClubSectionHeader from "@/app/components/clubSectionHeader";
@@ -63,6 +67,12 @@ export default function ExecRolesUI({ clubId, clubName, initialRoles, members, g
     (m) => m.isActive && !m.leftSchool && !m.unknownStudent && !roleOfStudent.has(m.studentId),
   );
 
+  // An exec can only turn on (or off) permissions their own role has
+  const canGrant = (key: PermissionKey) => !grantable || grantable.includes(key);
+  // ...and can't give out, take back or delete a saved role that has permissions beyond theirs
+  const savedRole = current && saved.find((r) => r.roleId === current.roleId);
+  const locked = !!grantable && !!savedRole && savedRole.permissions.some((k) => !canGrant(k));
+
   const updateCurrent = (fn: (r: ClubRole) => ClubRole) => {
     if (!current) return;
     setRoles((all) => all.map((r) => (r.roleId === current.roleId ? fn(r) : r)));
@@ -78,19 +88,17 @@ export default function ExecRolesUI({ clubId, clubName, initialRoles, members, g
   const giveRole = (studentId: number) =>
     updateCurrent((r) => ({ ...r, studentIds: [...r.studentIds.filter((id) => id !== studentId), studentId] }));
 
-  // An exec can only turn on (or off) permissions their own role has
-  const canGrant = (key: PermissionKey) => !grantable || grantable.includes(key);
-
-  const togglePermission = (key: PermissionKey, on: boolean) =>
+  // Sets how many of an area's permissions are on: the first `level` of them
+  const setAreaLevel = (area: PermissionArea, level: number) => {
+    const keys = permissionsInArea(area).map((p) => p.key);
     updateCurrent((r) => ({
       ...r,
-      permissions: on ? [...r.permissions.filter((k) => k !== key), key] : r.permissions.filter((k) => k !== key),
+      permissions: [...r.permissions.filter((k) => !keys.includes(k)), ...keys.slice(0, level)],
     }));
-
-  const setArea = (area: PermissionArea, on: boolean) => {
-    const keys = permissionsInArea(area).map((p) => p.key);
-    updateCurrent((r) => ({ ...r, permissions: [...r.permissions.filter((k) => !keys.includes(k)), ...(on ? keys : [])] }));
   };
+
+  // Turning one on brings the ones before it; turning one off takes the ones after it
+  const togglePermission = (area: PermissionArea, index: number, on: boolean) => setAreaLevel(area, on ? index + 1 : index);
 
   const toggleOpen = (area: PermissionArea) =>
     setOpenAreas((open) => {
@@ -154,9 +162,7 @@ export default function ExecRolesUI({ clubId, clubName, initialRoles, members, g
         }
       />
 
-      {grantable && (
-        <p className="club-muted-line">You can only give out permissions your own role has.</p>
-      )}
+      {grantable && <p className="club-muted-line">You can only give out permissions your own role has.</p>}
 
       <div className="club-groups-layout">
         {/* Role list */}
@@ -194,16 +200,43 @@ export default function ExecRolesUI({ clubId, clubName, initialRoles, members, g
                 onChange={(e) => updateCurrent((r) => ({ ...r, roleName: e.target.value }))}
                 className="club-groups-name"
               />
-              <IconButton icon="trash" label="Delete Role" onClick={() => deleteRole(current)} />
+              <IconButton icon="trash" label="Delete Role" disabled={locked} onClick={() => deleteRole(current)} />
             </div>
 
-            {/* Permissions: one row per area, opened to switch permissions one by one */}
+            {locked && (
+              <p className="club-muted-line">
+                This role has permissions your own role doesn&apos;t, so you can rename it but not change who has it.
+              </p>
+            )}
+
+            {/* Permissions: one row per area. One permission: its switch on the row. More: opened to switch them one by one. */}
             <div className="club-groups-block">
               <SectionHead>Permissions</SectionHead>
               <div className="club-roles-areas">
                 {PERMISSION_AREAS.map((area) => {
                   const ps = permissionsInArea(area);
                   const on = ps.filter((p) => current.permissions.includes(p.key)).length;
+
+                  if (ps.length === 1) {
+                    const [p] = ps;
+                    return (
+                      <div key={area} className="club-roles-area">
+                        <div className="club-roles-area-head">
+                          <div className="club-roles-area-single">
+                            <div className="club-roles-area-name">{p.name}</div>
+                            <div className="club-muted-line">{p.description}</div>
+                          </div>
+                          <Switch
+                            ariaLabel={p.name}
+                            checked={on === 1}
+                            disabled={!canGrant(p.key)}
+                            onChange={(checked) => setAreaLevel(area, checked ? 1 : 0)}
+                          />
+                        </div>
+                      </div>
+                    );
+                  }
+
                   const open = openAreas.has(area);
                   return (
                     <div key={area} className="club-roles-area">
@@ -217,19 +250,19 @@ export default function ExecRolesUI({ clubId, clubName, initialRoles, members, g
                           <i className={`bi bi-chevron-${open ? "down" : "right"}`} aria-hidden="true" />
                           <span className="club-roles-area-name">{area}</span>
                           <span className="club-muted-line">
-                            {on} of {ps.length} Allowed
+                            {on === 0 ? "No Access" : on === ps.length ? "Full Access" : ps[on - 1].name}
                           </span>
                         </button>
                         <Switch
                           label="Allow All"
                           checked={on === ps.length}
                           disabled={!ps.every((p) => canGrant(p.key))}
-                          onChange={(all) => setArea(area, all)}
+                          onChange={(all) => setAreaLevel(area, all ? ps.length : 0)}
                         />
                       </div>
                       {open && (
                         <div className="club-roles-perms">
-                          {ps.map((p) => (
+                          {ps.map((p, i) => (
                             <div key={p.key} className="club-roles-perm">
                               <div className="club-roles-perm-text">
                                 <div className="club-roles-perm-name">{p.name}</div>
@@ -239,7 +272,7 @@ export default function ExecRolesUI({ clubId, clubName, initialRoles, members, g
                                 ariaLabel={p.name}
                                 checked={current.permissions.includes(p.key)}
                                 disabled={!canGrant(p.key)}
-                                onChange={(checked) => togglePermission(p.key, checked)}
+                                onChange={(checked) => togglePermission(area, i, checked)}
                               />
                             </div>
                           ))}
@@ -271,6 +304,7 @@ export default function ExecRolesUI({ clubId, clubName, initialRoles, members, g
                         <IconButton
                           icon="x-lg"
                           label={`Take the role from ${name}`}
+                          disabled={locked}
                           onClick={() => updateCurrent((r) => ({ ...r, studentIds: r.studentIds.filter((s) => s !== id) }))}
                         />
                       </div>
@@ -283,7 +317,7 @@ export default function ExecRolesUI({ clubId, clubName, initialRoles, members, g
                 placeholder={unassigned.length ? "Assign Student To This Role" : "Every active member has a role"}
                 options={unassigned.map((m) => ({ value: String(m.studentId), label: `${fullName(m)} · ID ${m.studentId}` }))}
                 value=""
-                disabled={unassigned.length === 0}
+                disabled={locked || unassigned.length === 0}
                 onChange={(e) => e.target.value && giveRole(Number(e.target.value))}
               />
             </div>
@@ -298,7 +332,6 @@ export default function ExecRolesUI({ clubId, clubName, initialRoles, members, g
       )}
 
       <ClubSaveBar dirty={dirty} saving={saving} onDiscard={handleDiscard} onSave={handleSave} />
-
     </div>
   );
 }

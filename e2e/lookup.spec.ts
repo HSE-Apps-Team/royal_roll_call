@@ -27,7 +27,7 @@ async function setup(offset: number) {
   await db.addMembers(club.clubId, [a.studentId]);
   await db.addMembers(club.clubId, [b.studentId], { active: false });
   const team = await db.createGroup(club.clubId, "Team", [a.studentId, b.studentId]);
-  await db.createRole(club.clubId, "President", ["view_events"], [a.studentId]);
+  await db.createRole(club.clubId, "President", ["take_attendance"], [a.studentId]);
   const e1 = await db.createEvent(club.clubId, { name: `First Meeting ${tag}`, date: db.schoolDate(-7), groupIds: [team] });
   const e2 = await db.createEvent(club.clubId, { name: `Second Meeting ${tag}`, date: db.schoolDate(-3), groupIds: [team] });
   await db.createEvent(club.clubId, { name: `Next Meeting ${tag}`, date: db.schoolDate(5), groupIds: [team] });
@@ -107,7 +107,7 @@ test("a club exec needs Look Up Students in their role to open the club's lookup
   const me = await db.devStudent();
   const s = await setup(92);
   await db.addMembers(s.clubId, [me.studentId]);
-  const roleId = await db.createRole(s.clubId, "Helper", ["view_events"], [me.studentId]);
+  const roleId = await db.createRole(s.clubId, "Helper", ["take_attendance"], [me.studentId]);
 
   await page.goto("/student");
   await expectNotFound(page, `/club/${s.clubId}/lookup`);

@@ -16,7 +16,7 @@ export const SECTION_PERMISSIONS: Record<ClubSection, PermissionKey[]> = {
   config: ["edit_config"],
   members: ["manage_members"],
   groups: ["manage_groups"],
-  events: ["view_events", "take_attendance", "manage_events"],
+  events: ["take_attendance", "manage_events"],
   lookup: ["view_students"],
   roles: ["manage_roles"],
 };

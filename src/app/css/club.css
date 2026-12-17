@@ -865,3 +865,15 @@
   font-size: 14.5px;
   color: var(--textBlack);
 }
+
+/* An area with one permission: its switch sits on the area's row (no dropdown), the name lined up
+   with the other areas' names past their chevrons */
+.club-roles-area-single {
+  flex: 1;
+  min-width: 0;
+  padding-left: 26px;
+}
+
+.club-roles-area-single .club-muted-line {
+  margin-top: 2px;
+}

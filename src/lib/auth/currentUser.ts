@@ -13,7 +13,7 @@ import {
   studentClubMembership,
   studentRoleAssignment,
 } from "@/db/schema";
-import { ALL_PERMISSION_KEYS, isPermissionKey, type PermissionKey } from "@/lib/clubPermissions";
+import { ALL_PERMISSION_KEYS, normalizePermissions, type PermissionKey } from "@/lib/clubPermissions";
 import { findSchoolAdminByEmail, findStudentsByEmails } from "@/lib/ssot";
 import { DEV_ACCOUNTS, DEV_ROLE_HEADER, isDevRole } from "./devAccounts";
 import { isDevMode, isStaffEmail, isStudentEmail } from "./domains";
@@ -211,7 +211,7 @@ export async function execPermissionsFor(studentId: number, clubId: number): Pro
         eq(roleData.clubId, clubId),
       ),
     );
-  return rows.map((r) => r.key).filter(isPermissionKey);
+  return normalizePermissions(rows.map((r) => r.key));
 }
 
 /**

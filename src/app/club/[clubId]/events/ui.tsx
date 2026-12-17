@@ -24,7 +24,7 @@ type EventsUIProps = {
   groups: EventGroupOption[];
   /** Whether this user may open Member Groups (club execs may not). */
   canEditGroups: boolean;
-  /** Staff, or a club exec whose role has Create And Edit Events. */
+  /** Staff, or a club exec whose role has Manage Events. */
   canManageEvents: boolean;
   /** The school's date, e.g. "2026-11-25". */
   today: string;

@@ -44,7 +44,7 @@ const checkedInLine = (e: ClubEventSummary) => `${e.counts.Present + e.counts.La
 export default function ClubOverviewUI({ clubId, overview, role, permissions }: ClubOverviewUIProps) {
   const { clubName, members, upcomingCount, recentAttendance, eventsToday, upcomingEvents } = overview;
   const href = (section: ClubSection) => `/club/${clubId}/${section}`;
-  // Plan An Event needs Create And Edit Events, not just a look at Events
+  // Plan An Event needs Manage Events, not just a look at Events
   const quickActions = QUICK_ACTIONS.filter((a) =>
     a.label === "Plan An Event" ? hasPermission(role, permissions, "manage_events") : canSee(a.section, role, permissions),
   );
