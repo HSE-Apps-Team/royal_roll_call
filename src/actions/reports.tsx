@@ -58,7 +58,7 @@ export type ReportData = {
   roles: { roleId: number; clubId: number; roleName: string; permissions: string[] }[];
   roleAssignments: { roleId: number; clubId: number; studentId: number }[];
   events: { eventId: number; clubId: number; name: string; date: string }[];
-  eventTimes: { timeId: number; eventId: number; label: string | null; startTime: string; endTime: string; location: string }[];
+  eventTimes: { timeId: number; eventId: number; label: string | null; startTime: string; endTime: string; location: string | null }[];
   eventGroups: { eventId: number; groupId: number }[];
   attendance: {
     eventId: number;

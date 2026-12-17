@@ -83,7 +83,7 @@ export default function EventDialog({ clubId, event, groups, canEditGroups, toda
     (many ? dates.length > 0 && dates.length <= MAX_DATES : !!date) &&
     groupIds.length > 0 &&
     times.length > 0 &&
-    times.every((t) => t.startTime && t.endTime && !endsBeforeStart(t) && t.location.trim());
+    times.every((t) => t.startTime && t.endTime && !endsBeforeStart(t));
 
   const close = () => {
     if (!saving) onClose();
@@ -253,11 +253,10 @@ export default function EventDialog({ clubId, event, groups, canEditGroups, toda
                     onChange={(e) => setTime(t.key, "label", e.target.value)}
                   />
                   <Input
-                    label="Location"
+                    label="Location (Optional)"
                     placeholder="e.g. Room C120"
                     value={t.location}
                     onChange={(e) => setTime(t.key, "location", e.target.value)}
-                    required
                   />
                   <Input
                     label="Start"
