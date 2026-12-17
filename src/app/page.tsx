@@ -4,6 +4,7 @@ import "bootstrap-icons/font/bootstrap-icons.css";
 import AppHeader from "./components/appHeader";
 import Badge from "./components/badge";
 import SchoolFooter from "./components/schoolFooter";
+import madeByPhoto from "./assets/madeBy.jpg";
 import royalRollCallLogo from "./assets/logo.png";
 import "./css/home.css";
 
@@ -281,10 +282,15 @@ export default function HomePage() {
         <section id="made-at-hse" className="home-section home-made-section" aria-labelledby="made-title">
           <div className="home-made">
             <div className="home-made-stripe" aria-hidden="true" />
-            {/* TODO: add photo (swap this placeholder for next/image with fill and object-fit: cover) */}
-            <div className="home-made-photo" aria-hidden="true">
-              <i className="bi bi-person-fill" />
-              Photo
+            <div className="home-made-photo">
+              <Image
+                src={madeByPhoto}
+                alt="Nithik Sajja volunteering at Midwest Food Bank, carrying a tray of bread"
+                fill
+                placeholder="blur"
+                quality={90}
+                sizes="(max-width: 768px) 100vw, 320px"
+              />
             </div>
             <div className="home-made-body">
               <h2 id="made-title" className="home-made-title">
