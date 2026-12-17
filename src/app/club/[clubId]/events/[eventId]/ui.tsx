@@ -40,7 +40,9 @@ import {
 } from "@/actions/events";
 
 // The scanner pulls in ZXing, so it only loads in the browser when the exec opens it
-const AttendanceScanner = dynamic(() => import("./AttendanceScanner"), { ssr: false });
+const AttendanceScanner = dynamic(() => import("./AttendanceScanner"), {
+  ssr: false,
+});
 
 type EventAttendanceUIProps = {
   clubId: number;
@@ -63,7 +65,11 @@ type Prompt = {
   resolve?: (add: boolean) => void;
 };
 
-const STAT_DEFS: { value: Exclude<Filter, "all">; label: string; icon: string }[] = [
+const STAT_DEFS: {
+  value: Exclude<Filter, "all">;
+  label: string;
+  icon: string;
+}[] = [
   { value: "Present", label: "Present", icon: "check-circle-fill" },
   { value: "Late", label: "Late", icon: "clock-history" },
   { value: "Excused", label: "Excused", icon: "info-circle-fill" },
@@ -99,9 +105,14 @@ export default function EventAttendanceUI({
 
   const [filter, setFilter] = useState<Filter>("all");
   const [lateMode, setLateMode] = useState(false);
-  const [timeId, setTimeId] = useState<number | null>(event.times[0]?.timeId ?? null);
+  const [timeId, setTimeId] = useState<number | null>(
+    event.times[0]?.timeId ?? null,
+  );
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<{ query: string; students: RosterStudent[] } | null>(null);
+  const [results, setResults] = useState<{
+    query: string;
+    students: RosterStudent[];
+  } | null>(null);
   const [prompt, setPrompt] = useState<Prompt | null>(null);
   const [promptBusy, setPromptBusy] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -116,7 +127,9 @@ export default function EventAttendanceUI({
   });
 
   const multi = event.times.length > 1;
-  const currentTimeId = event.times.some((t) => t.timeId === timeId) ? timeId : (event.times[0]?.timeId ?? null);
+  const currentTimeId = event.times.some((t) => t.timeId === timeId)
+    ? timeId
+    : (event.times[0]?.timeId ?? null);
   const newStatus: AttendanceStatus = lateMode ? "Late" : "Present";
 
   //--------------------------------------------------------------------------------------//
@@ -124,7 +137,12 @@ export default function EventAttendanceUI({
   //--------------------------------------------------------------------------------------//
 
   const counts = useMemo(() => {
-    const c: Record<AttendanceStatus, number> = { Present: 0, Late: 0, Excused: 0, Absent: 0 };
+    const c: Record<AttendanceStatus, number> = {
+      Present: 0,
+      Late: 0,
+      Excused: 0,
+      Absent: 0,
+    };
     for (const r of roster) if (r.attendance) c[r.attendance.status]++;
     return c;
   }, [roster]);
@@ -134,10 +152,16 @@ export default function EventAttendanceUI({
 
   // Unmarked students first, then by name
   const shown = roster
-    .filter((r) => filter === "all" || (filter === "none" ? !r.attendance : r.attendance?.status === filter))
+    .filter(
+      (r) =>
+        filter === "all" ||
+        (filter === "none" ? !r.attendance : r.attendance?.status === filter),
+    )
     .sort(
       (a, b) =>
-        Number(!!a.attendance) - Number(!!b.attendance) || a.lName.localeCompare(b.lName) || a.fName.localeCompare(b.fName),
+        Number(!!a.attendance) - Number(!!b.attendance) ||
+        a.lName.localeCompare(b.lName) ||
+        a.fName.localeCompare(b.fName),
     );
 
   //--------------------------------------------------------------------------------------//
@@ -154,9 +178,11 @@ export default function EventAttendanceUI({
         const found = await lookupCheckIn(clubId, event.eventId, { query: q });
         if (cancelled) return;
         if (!found.success) showToast(found.error, "danger");
-        else if (found.kind === "students") setResults({ query: q, students: found.students });
+        else if (found.kind === "students")
+          setResults({ query: q, students: found.students });
       } catch {
-        if (!cancelled) showToast("Could not search members. Please try again.", "danger");
+        if (!cancelled)
+          showToast("Could not search members. Please try again.", "danger");
       }
     }, SEARCH_DELAY_MS);
 
@@ -168,7 +194,8 @@ export default function EventAttendanceUI({
 
   // Results show the roster's latest status for students already on it
   const trimmedQuery = query.trim();
-  const searchDone = trimmedQuery.length >= 2 && results?.query === trimmedQuery;
+  const searchDone =
+    trimmedQuery.length >= 2 && results?.query === trimmedQuery;
   const shownResults = searchDone
     ? results.students.map((s) => {
         const onRoster = roster.find((r) => r.studentId === s.studentId);
@@ -185,21 +212,33 @@ export default function EventAttendanceUI({
     versionsRef.current.set(studentId, version);
     return version;
   };
-  const isLatest = (studentId: number, version: number) => versionsRef.current.get(studentId) === version;
+  const isLatest = (studentId: number, version: number) =>
+    versionsRef.current.get(studentId) === version;
 
   // Sets a student's attendance, adding them to the roster when they are a new walk in
-  const applyAttendance = (student: RosterStudent, attendance: EventAttendance | null) => {
+  const applyAttendance = (
+    student: RosterStudent,
+    attendance: EventAttendance | null,
+  ) => {
     setRoster((previous) =>
       previous.some((r) => r.studentId === student.studentId)
-        ? previous.map((r) => (r.studentId === student.studentId ? { ...r, attendance } : r))
+        ? previous.map((r) =>
+            r.studentId === student.studentId ? { ...r, attendance } : r,
+          )
         : [...previous, { ...student, attendance }],
     );
   };
 
   // Puts a student back as they were before a failed change
-  const rollBack = (student: RosterStudent, before: RosterStudent | undefined) => {
+  const rollBack = (
+    student: RosterStudent,
+    before: RosterStudent | undefined,
+  ) => {
     if (before) applyAttendance(student, before.attendance);
-    else setRoster((previous) => previous.filter((r) => r.studentId !== student.studentId));
+    else
+      setRoster((previous) =>
+        previous.filter((r) => r.studentId !== student.studentId),
+      );
   };
 
   // Optimistic mark with rollback, as on the Royal Rumble attendance page
@@ -213,7 +252,8 @@ export default function EventAttendanceUI({
     const id = student.studentId;
     const before = rosterRef.current.find((r) => r.studentId === id);
     const version = nextVersion(id);
-    const statusTimeId = status === "Present" || status === "Late" ? currentTimeId : null;
+    const statusTimeId =
+      status === "Present" || status === "Late" ? currentTimeId : null;
 
     // A scan or search never replaces someone already checked in, so only show it when it will save
     if (method === "Manual" || !cameIn(before?.attendance ?? null)) {
@@ -228,9 +268,17 @@ export default function EventAttendanceUI({
 
     let result: MarkAttendanceResult;
     try {
-      result = await markAttendance(clubId, event.eventId, id, { status, timeId: statusTimeId, method, isWalkIn });
+      result = await markAttendance(clubId, event.eventId, id, {
+        status,
+        timeId: statusTimeId,
+        method,
+        isWalkIn,
+      });
     } catch {
-      result = { success: false, error: "Could not save attendance. Please try again." };
+      result = {
+        success: false,
+        error: "Could not save attendance. Please try again.",
+      };
     }
 
     if (isLatest(id, version)) {
@@ -255,7 +303,10 @@ export default function EventAttendanceUI({
     }
     if (!ok) {
       if (isLatest(id, version)) rollBack(student, before);
-      showToast(`Could not clear attendance for ${fullName(student)}.`, "danger");
+      showToast(
+        `Could not clear attendance for ${fullName(student)}.`,
+        "danger",
+      );
     }
   };
 
@@ -270,7 +321,12 @@ export default function EventAttendanceUI({
       setPrompt({ student, source: "search" });
       return;
     }
-    const result = await markStudent(student, newStatus, "Search", !student.isAssigned);
+    const result = await markStudent(
+      student,
+      newStatus,
+      "Search",
+      !student.isAssigned,
+    );
     if (!result.success) return;
     setQuery("");
     showToast(
@@ -282,11 +338,15 @@ export default function EventAttendanceUI({
   };
 
   const handleMarkRestAbsent = async () => {
-    const targets = rosterRef.current.filter((r) => !r.attendance && r.isAssigned);
+    const targets = rosterRef.current.filter(
+      (r) => !r.attendance && r.isAssigned,
+    );
     if (targets.length === 0 || restBusy) return;
 
     setRestBusy(true);
-    const versions = new Map(targets.map((t) => [t.studentId, nextVersion(t.studentId)]));
+    const versions = new Map(
+      targets.map((t) => [t.studentId, nextVersion(t.studentId)]),
+    );
     for (const t of targets) {
       applyAttendance(t, {
         status: "Absent",
@@ -302,11 +362,15 @@ export default function EventAttendanceUI({
       if (result.success) {
         showToast(`Marked ${students(result.changed)} absent.`, "success");
       } else {
-        for (const t of targets) if (isLatest(t.studentId, versions.get(t.studentId)!)) applyAttendance(t, null);
+        for (const t of targets)
+          if (isLatest(t.studentId, versions.get(t.studentId)!))
+            applyAttendance(t, null);
         showToast(result.error, "danger");
       }
     } catch {
-      for (const t of targets) if (isLatest(t.studentId, versions.get(t.studentId)!)) applyAttendance(t, null);
+      for (const t of targets)
+        if (isLatest(t.studentId, versions.get(t.studentId)!))
+          applyAttendance(t, null);
       showToast("Could not mark the rest absent. Please try again.", "danger");
     } finally {
       setRestBusy(false);
@@ -319,7 +383,9 @@ export default function EventAttendanceUI({
 
   // The scanner waits on this, paused, until the exec answers
   const askWalkIn = (student: RosterStudent) =>
-    new Promise<boolean>((resolve) => setPrompt({ student, source: "scan", resolve }));
+    new Promise<boolean>((resolve) =>
+      setPrompt({ student, source: "scan", resolve }),
+    );
 
   const handlePromptAdd = async () => {
     if (!prompt) return;
@@ -349,8 +415,21 @@ export default function EventAttendanceUI({
   //--------------------------------------------------------------------------------------//
 
   const handleExport = async () => {
-    const headers = ["First Name", "Last Name", "Student ID", "Email", "Group", "Status", "Time", "Check In", "Walk In"];
-    const everyone = [...roster].sort((a, b) => a.lName.localeCompare(b.lName) || a.fName.localeCompare(b.fName));
+    const headers = [
+      "First Name",
+      "Last Name",
+      "Student ID",
+      "Email",
+      "Group",
+      "Status",
+      "Time",
+      "Check In",
+      "Walk In",
+    ];
+    const everyone = [...roster].sort(
+      (a, b) =>
+        a.lName.localeCompare(b.lName) || a.fName.localeCompare(b.fName),
+    );
     const rows = everyone.map((r) => ({
       "First Name": r.fName,
       "Last Name": r.lName,
@@ -358,14 +437,20 @@ export default function EventAttendanceUI({
       Email: r.email,
       Group: r.groupNames.join(", ") || "No Group",
       Status: r.attendance?.status ?? "Not Marked",
-      Time: cameIn(r.attendance) ? eventTimeName(event.times, r.attendance!.timeId) : "",
+      Time: cameIn(r.attendance)
+        ? eventTimeName(event.times, r.attendance!.timeId)
+        : "",
       "Check In": r.attendance ? checkInLine(r.attendance) : "",
       "Walk In": r.attendance?.isWalkIn ? "Yes" : "No",
     }));
     const safeName = event.name.replace(/[\\/:*?"<>|]+/g, "").trim() || "Event";
 
     try {
-      await downloadSheet(rows, `${safeName} ${event.date} Attendance.xlsx`, headers);
+      await downloadSheet(
+        rows,
+        `${safeName} ${event.date} Attendance.xlsx`,
+        headers,
+      );
       showToast("Attendance exported to Excel.", "success");
     } catch {
       showToast("Could not export attendance. Please try again.", "danger");
@@ -377,14 +462,21 @@ export default function EventAttendanceUI({
   //--------------------------------------------------------------------------------------//
 
   const isToday = event.date === today;
-  const statLabel = (value: Exclude<Filter, "all">) => STAT_DEFS.find((d) => d.value === value)?.label ?? value;
+  const statLabel = (value: Exclude<Filter, "all">) =>
+    STAT_DEFS.find((d) => d.value === value)?.label ?? value;
   const rosterHead =
-    filter === "all" ? `Roster · ${plural(total, "Student")}` : `${statLabel(filter)} · ${shown.length}`;
+    filter === "all"
+      ? `Roster · ${plural(total, "Student")}`
+      : `${statLabel(filter)} · ${shown.length}`;
 
   return (
     <div className="attendance-page">
       {/* Header */}
-      <div className="club-section-eyebrow">{clubName ? `${clubName} · Club Executive Panel` : "Club Executive Panel"}</div>
+      <div className="club-section-eyebrow">
+        {clubName
+          ? `${clubName} · Club Executive Panel`
+          : "Club Executive Panel"}
+      </div>
       <Link href={`/club/${clubId}/events`} className="attendance-back-link">
         <i className="bi bi-arrow-left" aria-hidden="true" />
         All Events
@@ -401,7 +493,9 @@ export default function EventAttendanceUI({
               </span>
             )}
           </div>
-          <div className="attendance-head-date">{eventLongDate(event.date)}</div>
+          <div className="attendance-head-date">
+            {eventLongDate(event.date)}
+          </div>
           {event.times.map((t) => (
             <div key={t.timeId} className="attendance-head-time">
               <i className="bi bi-clock" aria-hidden="true" />
@@ -414,27 +508,45 @@ export default function EventAttendanceUI({
           {event.groups.length > 0 && (
             <div className="attendance-chips">
               {event.groups.map((g) => (
-                <span key={g.groupId} className="attendance-chip attendance-chip-group">
+                <span
+                  key={g.groupId}
+                  className="attendance-chip attendance-chip-group"
+                >
                   <i className="bi bi-people-fill" aria-hidden="true" />
                   {g.groupName}
                 </span>
               ))}
             </div>
           )}
-          {event.description && <p className="attendance-head-desc">{event.description}</p>}
+          {event.description && (
+            <p className="attendance-head-desc">{event.description}</p>
+          )}
         </div>
 
         <div className="attendance-head-actions">
           {canTakeAttendance && (
-            <SaveButton variant="danger" icon="upc-scan" onClick={() => setScannerOpen(true)}>
+            <SaveButton
+              variant="danger"
+              icon="upc-scan"
+              onClick={() => setScannerOpen(true)}
+            >
               Launch ID Scanner
             </SaveButton>
           )}
-          <SaveButton variant="secondary" icon="download" onClick={handleExport} disabled={roster.length === 0}>
+          <SaveButton
+            variant="secondary"
+            icon="download"
+            onClick={handleExport}
+            disabled={roster.length === 0}
+          >
             Export Attendance
           </SaveButton>
           {canManageEvents && (
-            <SaveButton variant="ghost" icon="pencil" href={`/club/${clubId}/events?edit=${event.eventId}`}>
+            <SaveButton
+              variant="ghost"
+              icon="pencil"
+              href={`/club/${clubId}/events?edit=${event.eventId}`}
+            >
               Edit Event
             </SaveButton>
           )}
@@ -442,96 +554,132 @@ export default function EventAttendanceUI({
       </div>
 
       {/* Counters */}
-      <div className="attendance-stats">
-        {STAT_DEFS.map((d) => {
-          const on = filter === d.value;
-          const n = d.value === "none" ? unmarked.length : counts[d.value];
-          const value = d.value === "Present" || d.value === "Late" ? `${n} / ${total}` : String(n);
-          return (
-            <button
-              key={d.value}
-              type="button"
-              className={`attendance-stat attendance-stat-${d.value.toLowerCase()} ${on ? "attendance-stat-on" : ""}`.trim()}
-              aria-pressed={on}
-              onClick={() => setFilter(on ? "all" : d.value)}
-            >
-              <span className="attendance-stat-label">
-                <i className={`bi bi-${d.icon}`} aria-hidden="true" /> {d.label}
-              </span>
-              <span className="attendance-stat-value">{value}</span>
-            </button>
-          );
-        })}
+      <div className="attendance-stats-wrap">
+        <p className="attendance-stats-hint">
+          <i className="bi bi-funnel" aria-hidden="true" /> Click a total to
+          filter the student list
+        </p>
+        <div className="attendance-stats">
+          {STAT_DEFS.map((d) => {
+            const on = filter === d.value;
+            const n = d.value === "none" ? unmarked.length : counts[d.value];
+            const value =
+              d.value === "Present" || d.value === "Late"
+                ? `${n} / ${total}`
+                : String(n);
+            return (
+              <button
+                key={d.value}
+                type="button"
+                className={`attendance-stat attendance-stat-${d.value.toLowerCase()} ${on ? "attendance-stat-on" : ""}`.trim()}
+                aria-pressed={on}
+                onClick={() => setFilter(on ? "all" : d.value)}
+              >
+                <span className="attendance-stat-label">
+                  <i className={`bi bi-${d.icon}`} aria-hidden="true" />{" "}
+                  {d.label}
+                </span>
+                <span className="attendance-stat-value">{value}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Take Attendance (staff, or execs whose role allows it) */}
       {canTakeAttendance && (
-      <section className="attendance-take" aria-labelledby={`${searchId}-head`}>
-        <div className="attendance-take-head">
-          <h2 id={`${searchId}-head`} className="attendance-take-title">
-            Take Attendance
-          </h2>
-          <Switch label="Mark New Check Ins As Late" checked={lateMode} onChange={setLateMode} />
-          {multi && (
-            <Select
-              label="Marking For"
-              options={event.times.map((t, i) => ({ value: String(t.timeId), label: eventTimeOption(event.times, i) }))}
-              value={String(currentTimeId)}
-              onChange={(e) => setTimeId(Number(e.target.value))}
-              className="attendance-take-time"
+        <section
+          className="attendance-take"
+          aria-labelledby={`${searchId}-head`}
+        >
+          <div className="attendance-take-head">
+            <h2 id={`${searchId}-head`} className="attendance-take-title">
+              Take Attendance
+            </h2>
+            <Switch
+              label="Mark New Check Ins As Late"
+              checked={lateMode}
+              onChange={setLateMode}
             />
-          )}
-        </div>
+            {multi && (
+              <Select
+                label="Marking For"
+                options={event.times.map((t, i) => ({
+                  value: String(t.timeId),
+                  label: eventTimeOption(event.times, i),
+                }))}
+                value={String(currentTimeId)}
+                onChange={(e) => setTimeId(Number(e.target.value))}
+                className="attendance-take-time"
+              />
+            )}
+          </div>
 
-        <label htmlFor={searchId} className="attendance-visually-hidden">
-          Search Members
-        </label>
-        <Input
-          id={searchId}
-          icon="search"
-          placeholder="Search By Name, Student ID Or Email"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
+          <label htmlFor={searchId} className="attendance-visually-hidden">
+            Search Members
+          </label>
+          <Input
+            id={searchId}
+            icon="search"
+            placeholder="Search By Name, Student ID Or Email"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
 
-        {shownResults.length > 0 && (
-          <ul className="attendance-results">
-            {shownResults.map((s) => {
-              const marked = cameIn(s.attendance);
-              const tag = s.isAssigned ? "Assigned" : s.attendance?.isWalkIn ? "Walk In" : "Not Assigned";
-              return (
-                <li key={s.studentId} className="attendance-result">
-                  <div className="attendance-result-text">
-                    <div className="attendance-result-name">{fullName(s)}</div>
-                    <div className="attendance-result-meta">
-                      ID {s.studentId} · {s.email} · {s.groupNames.join(", ") || "No Group"}
+          {shownResults.length > 0 && (
+            <ul className="attendance-results">
+              {shownResults.map((s) => {
+                const marked = cameIn(s.attendance);
+                const tag = s.isAssigned
+                  ? "Assigned"
+                  : s.attendance?.isWalkIn
+                    ? "Walk In"
+                    : "Not Assigned";
+                return (
+                  <li key={s.studentId} className="attendance-result">
+                    <div className="attendance-result-text">
+                      <div className="attendance-result-name">
+                        {fullName(s)}
+                      </div>
+                      <div className="attendance-result-meta">
+                        ID {s.studentId} · {s.email} ·{" "}
+                        {s.groupNames.join(", ") || "No Group"}
+                      </div>
                     </div>
-                  </div>
-                  <span className={`attendance-chip ${s.isAssigned ? "attendance-chip-group" : "attendance-chip-walk-in"}`}>{tag}</span>
-                  {marked ? (
-                    <Badge tone={STATUS_TONES[s.attendance!.status]}>{s.attendance!.status}</Badge>
-                  ) : (
-                    <SaveButton
-                      size="sm"
-                      icon="check-lg"
-                      onClick={() => handleSearchMark(s)}
-                      className="attendance-result-mark"
+                    <span
+                      className={`attendance-chip ${s.isAssigned ? "attendance-chip-group" : "attendance-chip-walk-in"}`}
                     >
-                      Mark {newStatus}
-                    </SaveButton>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {searchDone && shownResults.length === 0 && (
-          <p className="attendance-take-empty">No club member matches &quot;{trimmedQuery}&quot;.</p>
-        )}
-        <p className="attendance-take-help">
-          Students in the assigned groups are marked right away. Anyone else asks you first, then gets added as a walk in.
-        </p>
-      </section>
+                      {tag}
+                    </span>
+                    {marked ? (
+                      <Badge tone={STATUS_TONES[s.attendance!.status]}>
+                        {s.attendance!.status}
+                      </Badge>
+                    ) : (
+                      <SaveButton
+                        size="sm"
+                        icon="check-lg"
+                        onClick={() => handleSearchMark(s)}
+                        className="attendance-result-mark"
+                      >
+                        Mark {newStatus}
+                      </SaveButton>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {searchDone && shownResults.length === 0 && (
+            <p className="attendance-take-empty">
+              No club member matches &quot;{trimmedQuery}&quot;.
+            </p>
+          )}
+          <p className="attendance-take-help">
+            Students in the assigned groups are marked right away. Anyone else
+            asks you first, then gets added as a walk in.
+          </p>
+        </section>
       )}
 
       {/* Roster */}
@@ -539,7 +687,12 @@ export default function EventAttendanceUI({
         <SectionHead
           action={
             <div className="attendance-roster-actions">
-              <SaveButton variant="ghost" size="sm" onClick={() => setFilter("all")} disabled={filter === "all"}>
+              <SaveButton
+                variant="ghost"
+                size="sm"
+                onClick={() => setFilter("all")}
+                disabled={filter === "all"}
+              >
                 Show Everyone
               </SaveButton>
               {canTakeAttendance && (
@@ -569,7 +722,10 @@ export default function EventAttendanceUI({
 
           {shown.map((r) => {
             const name = fullName(r);
-            const which = multi && cameIn(r.attendance) ? eventTimeName(event.times, r.attendance!.timeId) : "";
+            const which =
+              multi && cameIn(r.attendance)
+                ? eventTimeName(event.times, r.attendance!.timeId)
+                : "";
             return (
               <div key={r.studentId} className="attendance-roster-row">
                 <div className="attendance-roster-student">
@@ -579,7 +735,11 @@ export default function EventAttendanceUI({
                   <div className="attendance-roster-student-text">
                     <div className="attendance-roster-name">
                       {name}
-                      {r.attendance?.isWalkIn && <span className="attendance-chip attendance-chip-walk-in">Walk In</span>}
+                      {r.attendance?.isWalkIn && (
+                        <span className="attendance-chip attendance-chip-walk-in">
+                          Walk In
+                        </span>
+                      )}
                     </div>
                     <div className="attendance-roster-meta">
                       ID {r.studentId} · {r.email}
@@ -590,10 +750,18 @@ export default function EventAttendanceUI({
                   {r.groupNames.join(", ") || "No Group"}
                 </div>
                 <div className="attendance-roster-cell" data-label="Check In">
-                  <div className="attendance-roster-check">{checkInLine(r.attendance)}</div>
-                  {which && <div className="attendance-roster-which">{which}</div>}
+                  <div className="attendance-roster-check">
+                    {checkInLine(r.attendance)}
+                  </div>
+                  {which && (
+                    <div className="attendance-roster-which">{which}</div>
+                  )}
                 </div>
-                <div className="attendance-roster-status" role="group" aria-label={`Attendance for ${name}`}>
+                <div
+                  className="attendance-roster-status"
+                  role="group"
+                  aria-label={`Attendance for ${name}`}
+                >
                   {ATTENDANCE_STATUSES.map((status) => {
                     const on = r.attendance?.status === status;
                     return (
@@ -639,7 +807,9 @@ export default function EventAttendanceUI({
           lateMode={lateMode}
           onLateModeChange={setLateMode}
           onMark={(student, status, method, isWalkIn) =>
-            markStudent(student, status, method, isWalkIn, { toastOnError: false })
+            markStudent(student, status, method, isWalkIn, {
+              toastOnError: false,
+            })
           }
           onAskWalkIn={askWalkIn}
           covered={prompt !== null}
